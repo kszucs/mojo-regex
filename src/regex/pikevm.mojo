@@ -417,14 +417,14 @@ struct PikeVMEngine(Copyable, Movable):
 
     def match_first[
         O: ImmOrigin
-    ](self, text: StringSlice[O], start: Int = 0) -> Optional[Match[O]]:
+    ](self, text: StringSpan[O], start: Int = 0) -> Optional[Match[O]]:
         """Match pattern at the given position (like re.match)."""
         return self._run(text, start)
 
     @always_inline
     def match_next[
         O: ImmOrigin
-    ](self, text: StringSlice[O], start: Int = 0) -> Optional[Match[O]]:
+    ](self, text: StringSpan[O], start: Int = 0) -> Optional[Match[O]]:
         """Search for pattern anywhere in text (like re.search)."""
         var text_len = text.byte_length()
         if self.has_filter:
@@ -451,7 +451,7 @@ struct PikeVMEngine(Copyable, Movable):
                 return result
         return None
 
-    def match_all[O: ImmOrigin](self, text: StringSlice[O]) -> MatchList[O]:
+    def match_all[O: ImmOrigin](self, text: StringSpan[O]) -> MatchList[O]:
         """Find all non-overlapping matches (like re.findall)."""
         var text_len = text.byte_length()
         var matches = MatchList[O](
@@ -496,7 +496,7 @@ struct PikeVMEngine(Copyable, Movable):
 
     def _run[
         O: ImmOrigin
-    ](self, text: StringSlice[O], start: Int) -> Optional[Match[O]]:
+    ](self, text: StringSpan[O], start: Int) -> Optional[Match[O]]:
         """Run PikeVM with fixed-size SIMD state tracking.
         Zero heap allocations per step."""
         var text_ptr = text.unsafe_ptr()
@@ -747,14 +747,14 @@ struct LazyDFA(Copyable, Movable):
     @always_inline
     def match_first[
         O: ImmOrigin
-    ](mut self, text: StringSlice[O], start: Int = 0) -> Optional[Match[O]]:
+    ](mut self, text: StringSpan[O], start: Int = 0) -> Optional[Match[O]]:
         """Match at position using cached DFA transitions."""
         return self._run_lazy(text, start)
 
     @always_inline
     def match_next[
         O: ImmOrigin
-    ](mut self, text: StringSlice[O], start: Int = 0) -> Optional[Match[O]]:
+    ](mut self, text: StringSpan[O], start: Int = 0) -> Optional[Match[O]]:
         """Search using cached DFA with SIMD first-byte prefilter."""
         var text_len = text.byte_length()
         if self.pikevm.has_filter:
@@ -780,7 +780,7 @@ struct LazyDFA(Copyable, Movable):
         return None
 
     @always_inline
-    def match_all[O: ImmOrigin](mut self, text: StringSlice[O]) -> MatchList[O]:
+    def match_all[O: ImmOrigin](mut self, text: StringSpan[O]) -> MatchList[O]:
         """Find all matches using cached DFA."""
         var text_len = text.byte_length()
         var matches = MatchList[O](
@@ -819,7 +819,7 @@ struct LazyDFA(Copyable, Movable):
     @always_inline
     def _run_lazy[
         O: ImmOrigin
-    ](mut self, text: StringSlice[O], start: Int) -> Optional[Match[O]]:
+    ](mut self, text: StringSpan[O], start: Int) -> Optional[Match[O]]:
         """Run the lazy DFA from a start position."""
         var text_ptr = text.unsafe_ptr()
         var text_len = text.byte_length()

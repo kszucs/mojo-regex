@@ -157,7 +157,7 @@ def _pattern_slice[pattern: StaticString]() -> ImmSlice:
 
 def search[
     O: ImmOrigin, //, pattern: StaticString
-](text: StringSlice[O]) raises -> Optional[Match[O]]:
+](text: StringSpan[O]) raises -> Optional[Match[O]]:
     """Search for `pattern` in `text` (equivalent to `re.search`).
 
     Same semantics as `regex.search(pattern, text)`, with the pattern
@@ -183,7 +183,7 @@ def search[
 
 def match_first[
     O: ImmOrigin, //, pattern: StaticString
-](text: StringSlice[O]) raises -> Optional[Match[O]]:
+](text: StringSpan[O]) raises -> Optional[Match[O]]:
     """Match `pattern` at the beginning of `text` (like `re.match`).
 
     Parameters:
@@ -212,7 +212,7 @@ def match_first[
 
 def findall[
     O: ImmOrigin, //, pattern: StaticString
-](text: StringSlice[O]) raises -> MatchList[O]:
+](text: StringSpan[O]) raises -> MatchList[O]:
     """Find all matches of `pattern` in `text` (like `re.findall`).
 
     Parameters:

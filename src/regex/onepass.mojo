@@ -466,7 +466,7 @@ struct OnePassNFA(Copyable, Movable):
     @always_inline
     def match_first[
         O: ImmOrigin
-    ](self, text: StringSlice[O], start: Int = 0) -> Optional[Match[O]]:
+    ](self, text: StringSpan[O], start: Int = 0) -> Optional[Match[O]]:
         """Match the pattern starting exactly at `start`. Returns None
         if the pattern cannot match here (e.g. `^` anchor with start > 0,
         or no accepting state reached).
@@ -511,7 +511,7 @@ struct OnePassNFA(Copyable, Movable):
     @always_inline
     def match_next[
         O: ImmOrigin
-    ](self, text: StringSlice[O], start: Int = 0) -> Optional[Match[O]]:
+    ](self, text: StringSpan[O], start: Int = 0) -> Optional[Match[O]]:
         """Search for the first match at or after `start` (like
         `re.search`). Honours `^` by only trying position 0."""
         if self.has_start_anchor:
@@ -526,7 +526,7 @@ struct OnePassNFA(Copyable, Movable):
         return None
 
     @always_inline
-    def match_all[O: ImmOrigin](self, text: StringSlice[O]) -> MatchList[O]:
+    def match_all[O: ImmOrigin](self, text: StringSpan[O]) -> MatchList[O]:
         var text_len = text.byte_length()
         var matches = MatchList[O](
             capacity=text_len >> 7 if text_len >= 1024 else 0

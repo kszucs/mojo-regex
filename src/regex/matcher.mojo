@@ -183,7 +183,7 @@ trait RegexMatcher:
 
     def match_first[
         O: ImmOrigin
-    ](self, text: StringSlice[O], start: Int = 0) -> Optional[Match[O]]:
+    ](self, text: StringSpan[O], start: Int = 0) -> Optional[Match[O]]:
         """Find the first match in text starting from the given position.
 
         Args:
@@ -197,7 +197,7 @@ trait RegexMatcher:
 
     def match_all[
         O: ImmOrigin
-    ](self, text: StringSlice[O]) raises -> MatchList[O]:
+    ](self, text: StringSpan[O]) raises -> MatchList[O]:
         """Find all non-overlapping matches in text.
 
         Args:
@@ -252,20 +252,20 @@ struct DFAMatcher(Boolable, Copyable, Movable, RegexMatcher):
     @always_inline
     def match_first[
         O: ImmOrigin
-    ](self, text: StringSlice[O], start: Int = 0) -> Optional[Match[O]]:
+    ](self, text: StringSpan[O], start: Int = 0) -> Optional[Match[O]]:
         """Find first match using DFA execution."""
         return self.engine_ptr.value()[].match_first(text, start)
 
     @always_inline
     def match_next[
         O: ImmOrigin
-    ](self, text: StringSlice[O], start: Int = 0) -> Optional[Match[O]]:
+    ](self, text: StringSpan[O], start: Int = 0) -> Optional[Match[O]]:
         """Find first match using DFA execution."""
         return self.engine_ptr.value()[].match_next(text, start)
 
     def match_all[
         O: ImmOrigin
-    ](self, text: StringSlice[O]) raises -> MatchList[O]:
+    ](self, text: StringSpan[O]) raises -> MatchList[O]:
         """Find all matches using DFA execution."""
         return self.engine_ptr.value()[].match_all(text)
 
@@ -360,7 +360,7 @@ struct NFAMatcher(Copyable, Movable, RegexMatcher):
     @always_inline
     def match_first[
         O: ImmOrigin
-    ](self, text: StringSlice[O], start: Int = 0) -> Optional[Match[O]]:
+    ](self, text: StringSpan[O], start: Int = 0) -> Optional[Match[O]]:
         """Find first match. Routing order:
         - LazyDFA when available and the pattern has no `$` anchor
           (cached is_match is position-dependent otherwise).
@@ -411,7 +411,7 @@ struct NFAMatcher(Copyable, Movable, RegexMatcher):
     @always_inline
     def match_next[
         O: ImmOrigin
-    ](self, text: StringSlice[O], start: Int = 0) -> Optional[Match[O]]:
+    ](self, text: StringSpan[O], start: Int = 0) -> Optional[Match[O]]:
         """Search for match."""
         if self._use_lazy_dfa_for_search():
             return self._lazy_dfa_ptr.value()[].match_next(text, start)
@@ -422,7 +422,7 @@ struct NFAMatcher(Copyable, Movable, RegexMatcher):
     @always_inline
     def match_all[
         O: ImmOrigin
-    ](self, text: StringSlice[O]) raises -> MatchList[O]:
+    ](self, text: StringSpan[O]) raises -> MatchList[O]:
         """Find all matches."""
         if self._use_lazy_dfa_for_search():
             return self._lazy_dfa_ptr.value()[].match_all(text)
@@ -733,7 +733,7 @@ struct HybridMatcher(Copyable, Movable, RegexMatcher):
     @always_inline
     def match_first[
         O: ImmOrigin
-    ](self, text: StringSlice[O], start: Int = 0) -> Optional[Match[O]]:
+    ](self, text: StringSpan[O], start: Int = 0) -> Optional[Match[O]]:
         """Find first match using optimal engine. This equivalent to re.match in Python.
         """
 
@@ -755,7 +755,7 @@ struct HybridMatcher(Copyable, Movable, RegexMatcher):
     @always_inline
     def match_next[
         O: ImmOrigin
-    ](self, text: StringSlice[O], start: Int = 0) -> Optional[Match[O]]:
+    ](self, text: StringSpan[O], start: Int = 0) -> Optional[Match[O]]:
         """Find first match using optimal engine. This is equivalent to re.search in Python.
         """
         # Fast path: Wildcard match any (.* pattern) always matches from start to end
@@ -804,7 +804,7 @@ struct HybridMatcher(Copyable, Movable, RegexMatcher):
 
     def match_all[
         O: ImmOrigin
-    ](self, text: StringSlice[O]) raises -> MatchList[O]:
+    ](self, text: StringSpan[O]) raises -> MatchList[O]:
         """Find all matches using optimal engine."""
         # Fast path: Wildcard match any (.* pattern) matches entire text once
         if self.is_wildcard_match_any:
@@ -865,7 +865,7 @@ struct HybridMatcher(Copyable, Movable, RegexMatcher):
 
     def _match_all_required_byte[
         O: ImmOrigin
-    ](self, text: StringSlice[O]) raises -> MatchList[O]:
+    ](self, text: StringSpan[O]) raises -> MatchList[O]:
         """findall fast path for patterns with a rare required byte."""
         var text_len = text.byte_length()
         var matches = MatchList[O](
@@ -1009,7 +1009,7 @@ struct CompiledRegex(ImplicitlyCopyable, Movable):
         literal separators, enabling an additional whole-text-match
         fast path that validates digits and emits the template
         without any engine dispatch."""
-        var pat_slice = rebind[ImmSlice](StringSlice(self.pattern))
+        var pat_slice = rebind[ImmSlice](StringSpan(self.pattern))
         var fixed = _detect_fixed_width_groups(pat_slice)
         if not fixed:
             return
@@ -1050,7 +1050,7 @@ struct CompiledRegex(ImplicitlyCopyable, Movable):
     @always_inline
     def match_first[
         O: ImmOrigin
-    ](self, text: StringSlice[O], start: Int = 0) -> Optional[Match[O]]:
+    ](self, text: StringSpan[O], start: Int = 0) -> Optional[Match[O]]:
         """Find first match in text. This is equivalent to re.match in Python.
 
         Args:
@@ -1065,7 +1065,7 @@ struct CompiledRegex(ImplicitlyCopyable, Movable):
     @always_inline
     def match_next[
         O: ImmOrigin
-    ](self, text: StringSlice[O], start: Int = 0) -> Optional[Match[O]]:
+    ](self, text: StringSpan[O], start: Int = 0) -> Optional[Match[O]]:
         """Find first match in text. This is equivalent to re.search in Python.
 
         Args:
@@ -1079,7 +1079,7 @@ struct CompiledRegex(ImplicitlyCopyable, Movable):
 
     def match_all[
         O: ImmOrigin
-    ](self, text: StringSlice[O]) raises -> MatchList[O]:
+    ](self, text: StringSpan[O]) raises -> MatchList[O]:
         """Find all matches in text.
 
         Args:
@@ -1168,7 +1168,7 @@ struct CompiledRegex(ImplicitlyCopyable, Movable):
 # Global pattern cache for improved performance.
 #
 # Keyed on `hash(pattern) -> UInt64` rather than `String` so that cache
-# lookups from a `StringSlice` caller do not require allocating a new
+# lookups from a `StringSpan` caller do not require allocating a new
 # `String` just to probe the map. On a cache hit we verify that the
 # stored `CompiledRegex.pattern` byte-equals the caller's pattern, which
 # handles (astronomically unlikely) 64-bit hash collisions by falling
@@ -1196,7 +1196,7 @@ def _get_regex_cache() -> Pointer[RegexCache, MutUntrackedOrigin]:
 # Same address + same length implies same bytes for `StaticString`
 # literals and other immutable buffers; callers that mutate a buffer
 # in place and then re-pass the same address would break this, but
-# the public API only accepts `StringSlice` which is read-only, so
+# the public API only accepts `StringSpan` which is read-only, so
 # such misuse requires going out of the typed API.
 #
 # We cannot cache the `Pointer[CompiledRegex]` returned from the
@@ -1326,7 +1326,7 @@ def clear_regex_cache():
 # High-level convenience functions that match Python's re module interface
 def search[
     O: ImmOrigin
-](pattern: ImmSlice, text: StringSlice[O]) raises -> Optional[Match[O]]:
+](pattern: ImmSlice, text: StringSpan[O]) raises -> Optional[Match[O]]:
     """Search for pattern in text (equivalent to re.search in Python).
 
     Args:
@@ -1342,7 +1342,7 @@ def search[
 
 def findall[
     O: ImmOrigin
-](pattern: ImmSlice, text: StringSlice[O]) raises -> MatchList[O]:
+](pattern: ImmSlice, text: StringSpan[O]) raises -> MatchList[O]:
     """Find all matches of pattern in text (equivalent to re.findall in Python).
 
     Args:
@@ -1358,7 +1358,7 @@ def findall[
 
 def split[
     O: ImmOrigin
-](pattern: ImmSlice, text: StringSlice[O], maxsplit: Int = 0) raises -> List[
+](pattern: ImmSlice, text: StringSpan[O], maxsplit: Int = 0) raises -> List[
     String
 ]:
     """Split `text` by the occurrences of `pattern` (equivalent to re.split).
@@ -1397,7 +1397,7 @@ def split[
 
 def match_first[
     O: ImmOrigin
-](pattern: ImmSlice, text: StringSlice[O]) raises -> Optional[Match[O]]:
+](pattern: ImmSlice, text: StringSpan[O]) raises -> Optional[Match[O]]:
     """Match pattern at beginning of text (equivalent to re.match in Python).
 
     Args:
@@ -1594,8 +1594,8 @@ def _detect_fixed_width_groups(
 @always_inline
 def _apply_template_fixed(
     template: List[_ReplSegment],
-    repl_ptr: Pointer[Byte, ImmutAnyOrigin],
-    text_ptr: Pointer[Byte, ImmutAnyOrigin],
+    repl_ptr: Pointer[Byte, ImmAnyOrigin],
+    text_ptr: Pointer[Byte, ImmAnyOrigin],
     match_start: Int,
     group_offsets: Array[Int, 10],
     group_widths: Array[Int, 10],
@@ -1628,7 +1628,7 @@ def _apply_template_groups[
     O: ImmOrigin
 ](
     template: List[_ReplSegment],
-    repl_ptr: Pointer[Byte, ImmutAnyOrigin],
+    repl_ptr: Pointer[Byte, ImmAnyOrigin],
     groups: List[Match[O]],
     group_idx: Array[Int, 10],
 ) -> String:

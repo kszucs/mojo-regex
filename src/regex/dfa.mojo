@@ -70,7 +70,7 @@ comptime ALPHANUMERIC = LOWERCASE_LETTERS + UPPERCASE_LETTERS + DIGITS
 
 def _expand_character_range[
     O: ImmOrigin
-](node_type: Int, range_str: StringSlice[O],) -> String:
+](node_type: Int, range_str: StringSpan[O],) -> String:
     """Expand a character range like '[a-z]' to 'abcdefghijklmnopqrstuvwxyz'.
 
     Args:
@@ -1812,7 +1812,7 @@ struct DFAEngine(Engine):
     @always_inline
     def is_match[
         O: ImmOrigin
-    ](self, text: StringSlice[O], start: Int = 0) -> Bool:
+    ](self, text: StringSpan[O], start: Int = 0) -> Bool:
         """Check if pattern matches at the given position without computing
         match boundaries. Much faster than match_first for simple checks.
 
@@ -1849,7 +1849,7 @@ struct DFAEngine(Engine):
     @always_inline
     def match_first[
         O: ImmOrigin
-    ](self, text: StringSlice[O], start: Int = 0) -> Optional[Match[O]]:
+    ](self, text: StringSpan[O], start: Int = 0) -> Optional[Match[O]]:
         """Execute DFA matching against input text. To be Python compatible,
         it will not match if the start position is not at the beginning of a line.
 
@@ -1872,7 +1872,7 @@ struct DFAEngine(Engine):
     @always_inline
     def match_next[
         O: ImmOrigin
-    ](self, text: StringSlice[O], start: Int = 0) -> Optional[Match[O]]:
+    ](self, text: StringSpan[O], start: Int = 0) -> Optional[Match[O]]:
         """Execute DFA matching against input text. It will match from the given start
         position.
 
@@ -1905,7 +1905,7 @@ struct DFAEngine(Engine):
         O: ImmOrigin
     ](
         self,
-        text: StringSlice[O],
+        text: StringSpan[O],
         start_pos: Int,
         require_exact_position: Bool = False,
     ) -> Optional[Match[O]]:
@@ -2023,7 +2023,7 @@ struct DFAEngine(Engine):
 
         return None
 
-    def match_all[O: ImmOrigin](self, text: StringSlice[O]) -> MatchList[O]:
+    def match_all[O: ImmOrigin](self, text: StringSpan[O]) -> MatchList[O]:
         """Find all non-overlapping matches using DFA.
 
         Args:
@@ -2130,7 +2130,7 @@ struct DFAEngine(Engine):
     @always_inline
     def _try_match_simd[
         O: ImmOrigin
-    ](self, text: StringSlice[O], start_pos: Int) -> Optional[Match[O]]:
+    ](self, text: StringSpan[O], start_pos: Int) -> Optional[Match[O]]:
         """SIMD-optimized matching for character class patterns with quantifier support.
 
         This hybrid approach uses SIMD for fast character matching while respecting
@@ -2197,7 +2197,7 @@ struct DFAEngine(Engine):
     @always_inline
     def _optimized_simd_search[
         O: ImmOrigin
-    ](self, text: StringSlice[O], start: Int) -> Optional[Match[O]]:
+    ](self, text: StringSpan[O], start: Int) -> Optional[Match[O]]:
         """Optimized SIMD-based search for character class patterns.
 
         Args:
@@ -2253,7 +2253,7 @@ struct DFAEngine(Engine):
     def _find_next_matching_char[
         O: ImmOrigin
     ](
-        self, text: StringSlice[O], start: Int, simd_matcher: CharacterClassSIMD
+        self, text: StringSpan[O], start: Int, simd_matcher: CharacterClassSIMD
     ) -> Int:
         """Use SIMD to find the next character that matches the character class.
 

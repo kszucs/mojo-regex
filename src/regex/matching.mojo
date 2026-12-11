@@ -29,16 +29,16 @@ struct Match[origin: ImmOrigin](Copyable, Movable, TrivialRegisterPassable):
         group_id: Int,
         start_idx: Int,
         end_idx: Int,
-        text: StringSlice[Self.origin],
+        text: StringSpan[Self.origin],
     ):
         self.group_id = group_id
         self.start_idx = start_idx
         self.end_idx = end_idx
         self.text_ptr = text.unsafe_ptr()
 
-    def get_match_text(self) -> StringSlice[Self.origin]:
+    def get_match_text(self) -> StringSpan[Self.origin]:
         """Returns the text that was matched."""
-        return StringSlice[Self.origin](
+        return StringSpan[Self.origin](
             unsafe_from_utf8=Span[Byte, Self.origin](
                 unsafe_ptr=self.text_ptr.unsafe_offset(self.start_idx),
                 length=self.end_idx - self.start_idx,

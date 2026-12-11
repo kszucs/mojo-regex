@@ -156,19 +156,19 @@ struct NFAEngine(Copyable, Engine):
     @always_inline
     def _get_search_literal_bytes(
         self,
-    ) -> Span[Byte, ImmutAnyOrigin]:
+    ) -> Span[Byte, ImmAnyOrigin]:
         """Returns a zero-copy byte view of the literal used for prefiltering.
         Avoids the String copy that get_pattern() would produce.
         """
         if self.has_literal_optimization:
-            return rebind[Span[Byte, ImmutAnyOrigin]](
+            return rebind[Span[Byte, ImmAnyOrigin]](
                 self.literal_prefix.as_bytes()
             )
-        return rebind[Span[Byte, ImmutAnyOrigin]](self.pattern.as_bytes())
+        return rebind[Span[Byte, ImmAnyOrigin]](self.pattern.as_bytes())
 
     def match_all[
         O: ImmOrigin
-    ](self, text: StringSlice[O],) -> MatchList[O]:
+    ](self, text: StringSpan[O],) -> MatchList[O]:
         """Searches a regex in a test string.
 
         Searches the passed regular expression in the passed test string and
@@ -341,7 +341,7 @@ struct NFAEngine(Copyable, Engine):
 
     def match_first[
         O: ImmOrigin
-    ](self, text: StringSlice[O], start: Int = 0) -> Optional[Match[O]]:
+    ](self, text: StringSpan[O], start: Int = 0) -> Optional[Match[O]]:
         """Same as match_all, but always returns after the first match.
         Equivalent to re.match in Python.
 
@@ -390,7 +390,7 @@ struct NFAEngine(Copyable, Engine):
     @always_inline
     def match_next[
         O: ImmOrigin
-    ](self, text: StringSlice[O], start: Int = 0) -> Optional[Match[O]]:
+    ](self, text: StringSpan[O], start: Int = 0) -> Optional[Match[O]]:
         """Same as match_all, but always returns after the first match.
         It's equivalent to re.search in Python.
 
@@ -499,7 +499,7 @@ struct NFAEngine(Copyable, Engine):
 
     def match_next_with_groups[
         O: ImmOrigin
-    ](self, text: StringSlice[O], start: Int = 0) -> Tuple[
+    ](self, text: StringSpan[O], start: Int = 0) -> Tuple[
         Optional[Match[O]], List[Match[O]]
     ]:
         """Like match_next but also returns capture group matches.
@@ -576,7 +576,7 @@ struct NFAEngine(Copyable, Engine):
     @always_inline
     def _find_last_literal[
         O: ImmOrigin
-    ](self, text: StringSlice[O], start: Int) -> Int:
+    ](self, text: StringSpan[O], start: Int) -> Int:
         """Find the last occurrence of the literal prefix in text from start."""
         # Use rfind for O(n) reverse search instead of repeated forward search
         var pos = text.rfind(self.literal_prefix)
@@ -585,7 +585,7 @@ struct NFAEngine(Copyable, Engine):
         return -1
 
     def _create_range_matcher(
-        self, range_pattern: StringSlice
+        self, range_pattern: StringSpan
     ) -> Optional[CharacterClassSIMD]:
         """Create SIMD matcher for a range pattern.
 
@@ -635,13 +635,13 @@ struct NFAEngine(Copyable, Engine):
                 # Complex patterns not supported by SIMD path
                 return None
         else:
-            # Already expanded - pass directly as StringSlice, no allocation
+            # Already expanded - pass directly as StringSpan, no allocation
             return get_character_class_matcher(range_pattern)
 
     @always_inline
     def _match_contains_literal[
         O: ImmOrigin
-    ](self, text: StringSlice[O], start: Int, end: Int) -> Bool:
+    ](self, text: StringSpan[O], start: Int, end: Int) -> Bool:
         """Verify that a match contains the required literal."""
         if (
             not self.has_literal_optimization
@@ -659,7 +659,7 @@ struct NFAEngine(Copyable, Engine):
     ](
         self,
         ast: ASTNode,
-        str: StringSlice[O],
+        str: StringSpan[O],
         str_i: Int,
         mut matches: List[Match[O]],
         match_first_mode: Bool = False,
@@ -759,7 +759,7 @@ struct NFAEngine(Copyable, Engine):
     ](
         self,
         ast: ASTNode,
-        str: StringSlice[O],
+        str: StringSpan[O],
         str_i: Int,
         match_first_mode: Bool,
         required_start_pos: Int,
@@ -787,7 +787,7 @@ struct NFAEngine(Copyable, Engine):
     ](
         self,
         ast: ASTNode,
-        str: StringSlice[O],
+        str: StringSpan[O],
         str_i: Int,
         match_first_mode: Bool,
         required_start_pos: Int,
@@ -811,7 +811,7 @@ struct NFAEngine(Copyable, Engine):
     ](
         self,
         ast: ASTNode,
-        str: StringSlice[O],
+        str: StringSpan[O],
         str_i: Int,
         match_first_mode: Bool,
         required_start_pos: Int,
@@ -843,7 +843,7 @@ struct NFAEngine(Copyable, Engine):
     ](
         self,
         ast: ASTNode,
-        str: StringSlice[O],
+        str: StringSpan[O],
         str_i: Int,
         match_first_mode: Bool,
         required_start_pos: Int,
@@ -885,7 +885,7 @@ struct NFAEngine(Copyable, Engine):
     ](
         self,
         ast: ASTNode,
-        str: StringSlice[O],
+        str: StringSpan[O],
         str_i: Int,
         match_first_mode: Bool,
         required_start_pos: Int,
@@ -932,7 +932,7 @@ struct NFAEngine(Copyable, Engine):
     ](
         self,
         ast: ASTNode,
-        str: StringSlice[O],
+        str: StringSpan[O],
         str_i: Int,
         match_first_mode: Bool,
         required_start_pos: Int,
@@ -1007,7 +1007,7 @@ struct NFAEngine(Copyable, Engine):
     @always_inline
     def _match_end[
         O: ImmOrigin
-    ](self, ast: ASTNode, str: StringSlice[O], str_i: Int) -> Tuple[
+    ](self, ast: ASTNode, str: StringSpan[O], str_i: Int) -> Tuple[
         Bool, Int
     ]:
         """Match end anchor ($)."""
@@ -1021,7 +1021,7 @@ struct NFAEngine(Copyable, Engine):
     ](
         self,
         ast: ASTNode,
-        str: StringSlice[O],
+        str: StringSpan[O],
         str_i: Int,
         mut matches: List[Match[O]],
         match_first_mode: Bool,
@@ -1059,7 +1059,7 @@ struct NFAEngine(Copyable, Engine):
     ](
         self,
         ast: ASTNode,
-        str: StringSlice[O],
+        str: StringSpan[O],
         str_i: Int,
         mut matches: List[Match[O]],
         match_first_mode: Bool,
@@ -1107,7 +1107,7 @@ struct NFAEngine(Copyable, Engine):
     ](
         self,
         ast: ASTNode,
-        str: StringSlice[O],
+        str: StringSpan[O],
         str_i: Int,
         mut matches: List[Match[O]],
         match_first_mode: Bool,
@@ -1161,7 +1161,7 @@ struct NFAEngine(Copyable, Engine):
         self,
         ast_parent: ASTNode,
         child_index: Int,
-        str: StringSlice[O],
+        str: StringSpan[O],
         str_i: Int,
         mut matches: List[Match[O]],
         match_first_mode: Bool,
@@ -1235,7 +1235,7 @@ struct NFAEngine(Copyable, Engine):
         quantified_node: ASTNode,
         ast_parent: ASTNode,
         remaining_index: Int,
-        str: StringSlice[O],
+        str: StringSpan[O],
         str_i: Int,
         mut matches: List[Match[O]],
         match_first_mode: Bool,
@@ -1315,7 +1315,7 @@ struct NFAEngine(Copyable, Engine):
     ](
         self,
         ast: ASTNode,
-        str: StringSlice[O],
+        str: StringSpan[O],
         str_i: Int,
         count: Int,
         match_first_mode: Bool,
@@ -1353,7 +1353,7 @@ struct NFAEngine(Copyable, Engine):
     ](
         self,
         ast: ASTNode,
-        str: StringSlice[O],
+        str: StringSpan[O],
         str_i: Int,
         mut matches: List[Match[O]],
         match_first_mode: Bool,
@@ -1377,7 +1377,7 @@ struct NFAEngine(Copyable, Engine):
     ](
         self,
         ast: ASTNode,
-        str: StringSlice[O],
+        str: StringSpan[O],
         str_i: Int,
         char_consumed: Int,
         match_first_mode: Bool,
@@ -1448,7 +1448,7 @@ struct NFAEngine(Copyable, Engine):
     ](
         self,
         ast: ASTNode,
-        str: StringSlice[O],
+        str: StringSpan[O],
         str_i: Int,
         min_matches: Int,
         max_matches: Int,
@@ -1649,7 +1649,7 @@ struct NFAEngine(Copyable, Engine):
     @always_inline
     def _match_char_in_range[
         O: Origin[mut=False]
-    ](self, range_pattern: StringSlice[O], ch_code: Int) -> Bool:
+    ](self, range_pattern: StringSpan[O], ch_code: Int) -> Bool:
         """Helper function to check if a character matches a range pattern."""
         if range_pattern.startswith("[") and range_pattern.endswith("]"):
             var inner = range_pattern[
@@ -1675,7 +1675,7 @@ struct NFAEngine(Copyable, Engine):
         self,
         matcher: RangeBasedMatcher,
         str_ptr: Pointer[Byte, O],
-        str: StringSlice[O],
+        str: StringSpan[O],
         str_i: Int,
         min_matches: Int,
         max_matches: Int,
@@ -1706,7 +1706,7 @@ struct NFAEngine(Copyable, Engine):
         range_end: Int,
         positive_logic: Bool,
         str_ptr: Pointer[Byte, O],
-        str: StringSlice[O],
+        str: StringSpan[O],
         str_i: Int,
         min_matches: Int,
         max_matches: Int,
@@ -1732,7 +1732,7 @@ struct NFAEngine(Copyable, Engine):
 
 def findall[
     O: ImmOrigin
-](pattern: String, text: StringSlice[O]) raises -> MatchList[O]:
+](pattern: String, text: StringSpan[O]) raises -> MatchList[O]:
     """Find all matches of pattern in text (equivalent to re.findall in Python).
 
     Args:
@@ -1748,7 +1748,7 @@ def findall[
 
 def match_first[
     O: ImmOrigin
-](pattern: String, text: StringSlice[O]) raises -> Optional[Match[O]]:
+](pattern: String, text: StringSpan[O]) raises -> Optional[Match[O]]:
     """Match pattern at beginning of text (equivalent to re.match in Python).
 
     Args:

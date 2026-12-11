@@ -46,7 +46,7 @@ comptime ALL_EXCEPT_NEWLINE = _all_except_newline()
 
 
 @always_inline
-def byte_in_string[O: Origin[mut=False]](ch_code: Int, s: StringSlice[O]) -> Bool:
+def byte_in_string[O: Origin[mut=False]](ch_code: Int, s: StringSpan[O]) -> Bool:
     """Check if a byte value exists in a string slice without allocating."""
     var ptr = s.unsafe_ptr()
     var target = UInt8(ch_code)
@@ -56,10 +56,10 @@ def byte_in_string[O: Origin[mut=False]](ch_code: Int, s: StringSlice[O]) -> Boo
     return False
 
 
-comptime EMPTY_SLICE = StringSlice[ImmutAnyOrigin]("")
+comptime EMPTY_SLICE = StringSpan[ImmAnyOrigin]()
 comptime EMPTY_STRING = String("")
 
-comptime ImmSlice = StringSlice[ImmutAnyOrigin]
+comptime ImmSlice = StringSpan[ImmAnyOrigin]
 """Short alias for an immutable string slice with erased origin, used across
 the matcher/engine chain so callers can pass string literals or views
 without allocating a `String`."""
@@ -67,13 +67,13 @@ without allocating a `String`."""
 
 @always_inline
 def imm_slice_from_ptr(
-    ptr: Pointer[Byte, ImmutAnyOrigin], length: Int
+    ptr: Pointer[Byte, ImmAnyOrigin], length: Int
 ) -> ImmSlice:
     """Construct an `ImmSlice` over `[ptr, ptr+length)`. Thin wrapper
-    around the 1.0.0b2 `StringSlice(unsafe_from_utf8=Span(...))`
+    around the 1.0.0b2 `StringSpan(unsafe_from_utf8=Span(...))`
     constructor so call sites stay compact."""
     return ImmSlice(
-        unsafe_from_utf8=Span[Byte, ImmutAnyOrigin](
+        unsafe_from_utf8=Span[Byte, ImmAnyOrigin](
             unsafe_ptr=ptr, length=length
         )
     )
