@@ -14,6 +14,7 @@ from std.time import monotonic
 
 from regex.aliases import (
     ImmSlice,
+    imm_slice,
     imm_slice_from_ptr,
     CHAR_SLASH,
     CHAR_ZERO,
@@ -1090,7 +1091,7 @@ struct CompiledRegex(ImplicitlyCopyable, Movable):
         """
         return self.matcher.match_all(text)
 
-    def test(mut self, text: ImmSlice) -> Bool:
+    def test(mut self, text: StringSpan) -> Bool:
         """Test if pattern matches anywhere in text.
 
         Args:
@@ -1099,11 +1100,11 @@ struct CompiledRegex(ImplicitlyCopyable, Movable):
         Returns:
             True if pattern matches, False otherwise.
         """
-        var result = self.matcher.match_next(text, 0)
+        var result = self.matcher.match_next(imm_slice(text), 0)
         return result.__bool__()
 
     @always_inline
-    def is_match(self, text: ImmSlice, start: Int = 0) -> Bool:
+    def is_match(self, text: StringSpan, start: Int = 0) -> Bool:
         """Check if pattern matches at the given position without computing
         match boundaries. Much faster than match_first for simple existence checks.
 
@@ -1114,13 +1115,13 @@ struct CompiledRegex(ImplicitlyCopyable, Movable):
         Returns:
             True if pattern matches, False otherwise.
         """
-        return self.matcher.is_match(text, start)
+        return self.matcher.is_match(imm_slice(text), start)
 
     @always_inline
     def sub(
         self,
-        repl: ImmSlice,
-        text: ImmSlice,
+        repl: StringSpan,
+        text: StringSpan,
         count: Int = 0,
     ) raises -> String:
         """Replace matches with repl, bypassing the regex cache lookup.
@@ -1136,7 +1137,7 @@ struct CompiledRegex(ImplicitlyCopyable, Movable):
         Returns:
             New string with replacements applied.
         """
-        return _sub_impl(self, repl, text, count)
+        return _sub_impl(self, imm_slice(repl), imm_slice(text), count)
 
     def get_stats(self) -> String:
         """Get performance statistics and engine information.
@@ -1291,7 +1292,7 @@ def _compile_and_cache_with_key(
         raise e
 
 
-def compile_regex(pattern: ImmSlice) raises -> CompiledRegex:
+def compile_regex(pattern: StringSpan) raises -> CompiledRegex:
     """Compile a regex pattern with caching for repeated use.
 
     Args:
@@ -1326,7 +1327,7 @@ def clear_regex_cache():
 # High-level convenience functions that match Python's re module interface
 def search[
     O: ImmOrigin
-](pattern: ImmSlice, text: StringSpan[O]) raises -> Optional[Match[O]]:
+](pattern: StringSpan, text: StringSpan[O]) raises -> Optional[Match[O]]:
     """Search for pattern in text (equivalent to re.search in Python).
 
     Args:
@@ -1336,13 +1337,13 @@ def search[
     Returns:
         Optional Match if found.
     """
-    var compiled_ptr = _compile_and_cache(pattern)
+    var compiled_ptr = _compile_and_cache(imm_slice(pattern))
     return compiled_ptr[].match_next(text)
 
 
 def findall[
     O: ImmOrigin
-](pattern: ImmSlice, text: StringSpan[O]) raises -> MatchList[O]:
+](pattern: StringSpan, text: StringSpan[O]) raises -> MatchList[O]:
     """Find all matches of pattern in text (equivalent to re.findall in Python).
 
     Args:
@@ -1352,13 +1353,13 @@ def findall[
     Returns:
         Matches container with all matches found.
     """
-    var compiled_ptr = _compile_and_cache(pattern)
+    var compiled_ptr = _compile_and_cache(imm_slice(pattern))
     return compiled_ptr[].match_all(text)
 
 
 def split[
     O: ImmOrigin
-](pattern: ImmSlice, text: StringSpan[O], maxsplit: Int = 0) raises -> List[
+](pattern: StringSpan, text: StringSpan[O], maxsplit: Int = 0) raises -> List[
     String
 ]:
     """Split `text` by the occurrences of `pattern` (equivalent to re.split).
@@ -1397,7 +1398,7 @@ def split[
 
 def match_first[
     O: ImmOrigin
-](pattern: ImmSlice, text: StringSpan[O]) raises -> Optional[Match[O]]:
+](pattern: StringSpan, text: StringSpan[O]) raises -> Optional[Match[O]]:
     """Match pattern at beginning of text (equivalent to re.match in Python).
 
     Args:
@@ -1407,7 +1408,7 @@ def match_first[
     Returns:
         Optional Match if pattern matches at start of text.
     """
-    var compiled_ptr = _compile_and_cache(pattern)
+    var compiled_ptr = _compile_and_cache(imm_slice(pattern))
     var result = compiled_ptr[].match_first(text, 0)
 
     # Python's re.match only succeeds if match starts at position 0
@@ -1857,9 +1858,9 @@ def _sub_impl_with_repl(
 
 
 def sub(
-    pattern: ImmSlice,
-    repl: ImmSlice,
-    text: ImmSlice,
+    pattern: StringSpan,
+    repl: StringSpan,
+    text: StringSpan,
     count: Int = 0,
 ) raises -> String:
     """Replace occurrences of pattern in text with repl (equivalent to re.sub).
@@ -1892,7 +1893,9 @@ def sub(
         cache[].pattern_len = pattern_len
         cache[].pattern_hash = pattern_hash
 
-    var compiled_ptr = _compile_and_cache_with_key(pattern, pattern_hash)
+    var compiled_ptr = _compile_and_cache_with_key(
+        imm_slice(pattern), pattern_hash
+    )
 
     var repl_addr = Int(repl.unsafe_ptr())
     var repl_len = repl.byte_length()
@@ -1903,16 +1906,16 @@ def sub(
         # reads it back through the cache ref.
         cache[].repl_addr = repl_addr
         cache[].repl_len = repl_len
-        cache[].repl_has_groups = _has_group_refs(repl)
+        cache[].repl_has_groups = _has_group_refs(imm_slice(repl))
         if cache[].repl_has_groups:
-            cache[].repl_template = _parse_repl_template(repl)
+            cache[].repl_template = _parse_repl_template(imm_slice(repl))
         else:
             cache[].repl_template = List[_ReplSegment]()
 
     return _sub_impl_with_repl(
         compiled_ptr[],
-        repl,
-        text,
+        imm_slice(repl),
+        imm_slice(text),
         count,
         cache[].repl_has_groups,
         cache[].repl_template,

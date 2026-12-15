@@ -46,7 +46,9 @@ comptime ALL_EXCEPT_NEWLINE = _all_except_newline()
 
 
 @always_inline
-def byte_in_string[O: Origin[mut=False]](ch_code: Int, s: StringSpan[O]) -> Bool:
+def byte_in_string[
+    O: Origin[mut=False]
+](ch_code: Int, s: StringSpan[O]) -> Bool:
     """Check if a byte value exists in a string slice without allocating."""
     var ptr = s.unsafe_ptr()
     var target = UInt8(ch_code)
@@ -66,6 +68,18 @@ without allocating a `String`."""
 
 
 @always_inline
+def imm_slice(text: StringSpan) -> ImmSlice:
+    """Erase the origin of `text`, for the public entry points: since Mojo
+    1.4 nothing converts to an `ImmAnyOrigin` span implicitly. The caller
+    keeps `text` alive for as long as the result is used."""
+    return ImmSlice(
+        unsafe_from_utf8=Span[Byte, ImmAnyOrigin](
+            unsafe_ptr=text.unsafe_ptr(), length=text.byte_length()
+        )
+    )
+
+
+@always_inline
 def imm_slice_from_ptr(
     ptr: Pointer[Byte, ImmAnyOrigin], length: Int
 ) -> ImmSlice:
@@ -73,9 +87,7 @@ def imm_slice_from_ptr(
     around the 1.0.0b2 `StringSpan(unsafe_from_utf8=Span(...))`
     constructor so call sites stay compact."""
     return ImmSlice(
-        unsafe_from_utf8=Span[Byte, ImmAnyOrigin](
-            unsafe_ptr=ptr, length=length
-        )
+        unsafe_from_utf8=Span[Byte, ImmAnyOrigin](unsafe_ptr=ptr, length=length)
     )
 
 
