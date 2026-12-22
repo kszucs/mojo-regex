@@ -84,7 +84,7 @@ struct Regex[origin: Origin](Copyable, Equatable, Movable, Writable):
     comptime ImmOrigin = ImmOrigin(Self.origin)
     comptime Immutable = Regex[origin=Self.ImmOrigin]
     var pattern: String
-    var children_ptr: Pointer[ASTNode[ImmUntrackedOrigin], MutUntrackedOrigin]
+    var children_ptr: Pointer[ASTNode[ImmUnsafeUntrackedOrigin], MutUnsafeUntrackedOrigin]
     var children_len: Int
     """Regex struct for representing a regular expression pattern."""
 
@@ -95,7 +95,7 @@ struct Regex[origin: Origin](Copyable, Equatable, Movable, Writable):
         # Two nodes per pattern byte, plus the wrapper and root nodes that
         # `parse` appends after the tokens -- without them an empty pattern
         # allocates nothing and `append_child` writes past the end.
-        self.children_ptr = unsafe_alloc[ASTNode[ImmUntrackedOrigin]](
+        self.children_ptr = unsafe_alloc[ASTNode[ImmUnsafeUntrackedOrigin]](
             pattern.byte_length() * 2 + 2
         )
 
@@ -146,7 +146,7 @@ struct Regex[origin: Origin](Copyable, Equatable, Movable, Writable):
         return rebind[Self.Immutable](self).copy()
 
     @always_inline
-    def get_child(self, i: Int) -> ASTNode[ImmUntrackedOrigin]:
+    def get_child(self, i: Int) -> ASTNode[ImmUnsafeUntrackedOrigin]:
         """Get the child ASTNode at index `i`."""
         return self.children_ptr[unsafe_offset=i]
 
@@ -156,7 +156,7 @@ struct Regex[origin: Origin](Copyable, Equatable, Movable, Writable):
         return self.children_len
 
     @always_inline
-    def append_child(mut self, var child: ASTNode[ImmUntrackedOrigin]):
+    def append_child(mut self, var child: ASTNode[ImmUnsafeUntrackedOrigin]):
         """Append a child ASTNode to the Regex."""
         # print(
         #     "Appending child to Regex at ",
@@ -183,7 +183,7 @@ struct ASTNode[regex_origin: ImmOrigin](
 
     var type: Int
     """The type of AST node (e.g., ELEMENT, GROUP, RANGE, etc.)."""
-    var regex_ptr: Pointer[Regex[ImmUntrackedOrigin], ImmUntrackedOrigin]
+    var regex_ptr: Pointer[Regex[ImmUnsafeUntrackedOrigin], ImmUnsafeUntrackedOrigin]
     """Pointer to the parent regex object containing the pattern string."""
     var start_idx: Int
     """Starting position of this node in the original pattern string."""
@@ -211,7 +211,7 @@ struct ASTNode[regex_origin: ImmOrigin](
     def __init__(
         out self,
         type: Int,
-        regex_ptr: Pointer[Regex[ImmUntrackedOrigin], ImmUntrackedOrigin],
+        regex_ptr: Pointer[Regex[ImmUnsafeUntrackedOrigin], ImmUnsafeUntrackedOrigin],
         start_idx: Int,
         end_idx: Int,
         capturing_group: Bool = False,
@@ -238,7 +238,7 @@ struct ASTNode[regex_origin: ImmOrigin](
 
     def __init__(
         out self,
-        regex_ptr: Pointer[Regex[ImmUntrackedOrigin], ImmUntrackedOrigin],
+        regex_ptr: Pointer[Regex[ImmUnsafeUntrackedOrigin], ImmUnsafeUntrackedOrigin],
         type: Int,
         child_index: UInt16,
         start_idx: Int,
@@ -266,7 +266,7 @@ struct ASTNode[regex_origin: ImmOrigin](
 
     def __init__(
         out self,
-        regex_ptr: Pointer[Regex[ImmUntrackedOrigin], ImmUntrackedOrigin],
+        regex_ptr: Pointer[Regex[ImmUnsafeUntrackedOrigin], ImmUnsafeUntrackedOrigin],
         type: Int,
         children_indexes: ChildrenIndexes,
         start_idx: Int,
@@ -543,7 +543,7 @@ struct ASTNode[regex_origin: ImmOrigin](
         return self.get_children_len() > 0
 
     @always_inline
-    def get_child(self, i: Int) -> ASTNode[ImmUntrackedOrigin]:
+    def get_child(self, i: Int) -> ASTNode[ImmUnsafeUntrackedOrigin]:
         """Get the children of the AST node."""
         return self.regex_ptr[].get_child(Int(self.children_indexes[i] - 1))
 
@@ -567,15 +567,15 @@ struct ASTNode[regex_origin: ImmOrigin](
 def Element[
     regex_origin: Origin,
 ](
-    ref[regex_origin] regex: Regex[ImmUntrackedOrigin],
+    ref[regex_origin] regex: Regex[ImmUnsafeUntrackedOrigin],
     start_idx: Int,
     end_idx: Int,
-) -> ASTNode[ImmUntrackedOrigin]:
+) -> ASTNode[ImmUnsafeUntrackedOrigin]:
     """Create an Element node with a value string."""
     var regex_ptr = (
-        Pointer(to=regex).as_imm().unsafe_origin_cast[ImmUntrackedOrigin]()
+        Pointer(to=regex).as_imm().unsafe_origin_cast[ImmUnsafeUntrackedOrigin]()
     )
-    return ASTNode[ImmUntrackedOrigin](
+    return ASTNode[ImmUnsafeUntrackedOrigin](
         type=ELEMENT,
         regex_ptr=regex_ptr,
         start_idx=start_idx,
@@ -589,15 +589,15 @@ def Element[
 def WildcardElement[
     regex_origin: Origin,
 ](
-    ref[regex_origin] regex: Regex[ImmUntrackedOrigin],
+    ref[regex_origin] regex: Regex[ImmUnsafeUntrackedOrigin],
     start_idx: Int,
     end_idx: Int,
-) -> ASTNode[ImmUntrackedOrigin]:
+) -> ASTNode[ImmUnsafeUntrackedOrigin]:
     """Create a WildcardElement node."""
     var regex_ptr = (
-        Pointer(to=regex).as_imm().unsafe_origin_cast[ImmUntrackedOrigin]()
+        Pointer(to=regex).as_imm().unsafe_origin_cast[ImmUnsafeUntrackedOrigin]()
     )
-    return ASTNode[ImmUntrackedOrigin](
+    return ASTNode[ImmUnsafeUntrackedOrigin](
         type=WILDCARD,
         regex_ptr=regex_ptr,
         start_idx=start_idx,
@@ -611,15 +611,15 @@ def WildcardElement[
 def SpaceElement[
     regex_origin: Origin,
 ](
-    ref[regex_origin] regex: Regex[ImmUntrackedOrigin],
+    ref[regex_origin] regex: Regex[ImmUnsafeUntrackedOrigin],
     start_idx: Int,
     end_idx: Int,
-) -> ASTNode[ImmUntrackedOrigin]:
+) -> ASTNode[ImmUnsafeUntrackedOrigin]:
     """Create a SpaceElement node."""
     var regex_ptr = (
-        Pointer(to=regex).as_imm().unsafe_origin_cast[ImmUntrackedOrigin]()
+        Pointer(to=regex).as_imm().unsafe_origin_cast[ImmUnsafeUntrackedOrigin]()
     )
-    return ASTNode[ImmUntrackedOrigin](
+    return ASTNode[ImmUnsafeUntrackedOrigin](
         type=SPACE,
         regex_ptr=regex_ptr,
         start_idx=start_idx,
@@ -633,15 +633,15 @@ def SpaceElement[
 def DigitElement[
     regex_origin: Origin,
 ](
-    ref[regex_origin] regex: Regex[ImmUntrackedOrigin],
+    ref[regex_origin] regex: Regex[ImmUnsafeUntrackedOrigin],
     start_idx: Int,
     end_idx: Int,
-) -> ASTNode[ImmUntrackedOrigin]:
+) -> ASTNode[ImmUnsafeUntrackedOrigin]:
     """Create a DigitElement node."""
     var regex_ptr = (
-        Pointer(to=regex).as_imm().unsafe_origin_cast[ImmUntrackedOrigin]()
+        Pointer(to=regex).as_imm().unsafe_origin_cast[ImmUnsafeUntrackedOrigin]()
     )
-    return ASTNode[ImmUntrackedOrigin](
+    return ASTNode[ImmUnsafeUntrackedOrigin](
         type=DIGIT,
         regex_ptr=regex_ptr,
         start_idx=start_idx,
@@ -655,15 +655,15 @@ def DigitElement[
 def WordElement[
     regex_origin: Origin,
 ](
-    ref[regex_origin] regex: Regex[ImmUntrackedOrigin],
+    ref[regex_origin] regex: Regex[ImmUnsafeUntrackedOrigin],
     start_idx: Int,
     end_idx: Int,
-) -> ASTNode[ImmUntrackedOrigin]:
+) -> ASTNode[ImmUnsafeUntrackedOrigin]:
     """Create a WordElement node."""
     var regex_ptr = (
-        Pointer(to=regex).as_imm().unsafe_origin_cast[ImmUntrackedOrigin]()
+        Pointer(to=regex).as_imm().unsafe_origin_cast[ImmUnsafeUntrackedOrigin]()
     )
-    return ASTNode[ImmUntrackedOrigin](
+    return ASTNode[ImmUnsafeUntrackedOrigin](
         type=WORD,
         regex_ptr=regex_ptr,
         start_idx=start_idx,
@@ -734,21 +734,21 @@ def classify_range_kind(pattern: StringSpan) -> Int:
 def RangeElement[
     regex_origin: Origin,
 ](
-    ref[regex_origin] regex: Regex[ImmUntrackedOrigin],
+    ref[regex_origin] regex: Regex[ImmUnsafeUntrackedOrigin],
     start_idx: Int,
     end_idx: Int,
     is_positive_logic: Bool = True,
-) -> ASTNode[ImmUntrackedOrigin]:
+) -> ASTNode[ImmUnsafeUntrackedOrigin]:
     """Create a RangeElement node."""
     var regex_ptr = (
-        Pointer(to=regex).as_imm().unsafe_origin_cast[ImmUntrackedOrigin]()
+        Pointer(to=regex).as_imm().unsafe_origin_cast[ImmUnsafeUntrackedOrigin]()
     )
     # Classify the range pattern once at build time.
     var kind = RANGE_KIND_OTHER
     if start_idx < end_idx:
         var pat = StringSpan(regex.pattern)[byte=start_idx:end_idx]
         kind = classify_range_kind(pat)
-    return ASTNode[ImmUntrackedOrigin](
+    return ASTNode[ImmUnsafeUntrackedOrigin](
         type=RANGE,
         regex_ptr=regex_ptr,
         start_idx=start_idx,
@@ -764,15 +764,15 @@ def RangeElement[
 def StartElement[
     regex_origin: Origin,
 ](
-    ref[regex_origin] regex: Regex[ImmUntrackedOrigin],
+    ref[regex_origin] regex: Regex[ImmUnsafeUntrackedOrigin],
     start_idx: Int,
     end_idx: Int,
-) -> ASTNode[ImmUntrackedOrigin]:
+) -> ASTNode[ImmUnsafeUntrackedOrigin]:
     """Create a StartElement node."""
     var regex_ptr = (
-        Pointer(to=regex).as_imm().unsafe_origin_cast[ImmUntrackedOrigin]()
+        Pointer(to=regex).as_imm().unsafe_origin_cast[ImmUnsafeUntrackedOrigin]()
     )
-    return ASTNode[ImmUntrackedOrigin](
+    return ASTNode[ImmUnsafeUntrackedOrigin](
         type=START,
         regex_ptr=regex_ptr,
         start_idx=start_idx,
@@ -786,15 +786,15 @@ def StartElement[
 def EndElement[
     regex_origin: Origin
 ](
-    ref[regex_origin] regex: Regex[ImmUntrackedOrigin],
+    ref[regex_origin] regex: Regex[ImmUnsafeUntrackedOrigin],
     start_idx: Int,
     end_idx: Int,
-) -> ASTNode[ImmUntrackedOrigin]:
+) -> ASTNode[ImmUnsafeUntrackedOrigin]:
     """Create an EndElement node."""
     var regex_ptr = (
-        Pointer(to=regex).as_imm().unsafe_origin_cast[ImmUntrackedOrigin]()
+        Pointer(to=regex).as_imm().unsafe_origin_cast[ImmUnsafeUntrackedOrigin]()
     )
-    return ASTNode[ImmUntrackedOrigin](
+    return ASTNode[ImmUnsafeUntrackedOrigin](
         type=END,
         regex_ptr=regex_ptr,
         start_idx=start_idx,
@@ -808,17 +808,17 @@ def EndElement[
 def OrNode[
     regex_origin: Origin
 ](
-    ref[regex_origin] regex: Regex[ImmUntrackedOrigin],
+    ref[regex_origin] regex: Regex[ImmUnsafeUntrackedOrigin],
     left_child_index: UInt16,
     right_child_index: UInt16,
     start_idx: Int,
     end_idx: Int,
-) -> ASTNode[ImmUntrackedOrigin]:
+) -> ASTNode[ImmUnsafeUntrackedOrigin]:
     """Create an OrNode with left and right children."""
     var regex_ptr = (
-        Pointer(to=regex).as_imm().unsafe_origin_cast[ImmUntrackedOrigin]()
+        Pointer(to=regex).as_imm().unsafe_origin_cast[ImmUnsafeUntrackedOrigin]()
     )
-    return ASTNode[ImmUntrackedOrigin](
+    return ASTNode[ImmUnsafeUntrackedOrigin](
         type=OR,
         regex_ptr=regex_ptr,
         children_indexes=_make_children_indexes(
@@ -835,16 +835,16 @@ def OrNode[
 def NotNode[
     regex_origin: Origin,
 ](
-    ref[regex_origin] regex: Regex[ImmUntrackedOrigin],
+    ref[regex_origin] regex: Regex[ImmUnsafeUntrackedOrigin],
     child_index: UInt16,
     start_idx: Int,
     end_idx: Int,
-) -> ASTNode[ImmUntrackedOrigin]:
+) -> ASTNode[ImmUnsafeUntrackedOrigin]:
     """Create a NotNode with a child."""
     var regex_ptr = (
-        Pointer(to=regex).as_imm().unsafe_origin_cast[ImmUntrackedOrigin]()
+        Pointer(to=regex).as_imm().unsafe_origin_cast[ImmUnsafeUntrackedOrigin]()
     )
-    return ASTNode[ImmUntrackedOrigin](
+    return ASTNode[ImmUnsafeUntrackedOrigin](
         type=NOT,
         regex_ptr=regex_ptr,
         children_indexes=_make_children_indexes(child_index),
@@ -857,18 +857,18 @@ def NotNode[
 def GroupNode[
     regex_origin: Origin,
 ](
-    ref[regex_origin] regex: Regex[ImmUntrackedOrigin],
+    ref[regex_origin] regex: Regex[ImmUnsafeUntrackedOrigin],
     children_indexes: ChildrenIndexes,
     start_idx: Int,
     end_idx: Int,
     capturing_group: Bool = False,
     group_id: Int = -1,
-) -> ASTNode[ImmUntrackedOrigin]:
+) -> ASTNode[ImmUnsafeUntrackedOrigin]:
     """Create a GroupNode with children."""
     var regex_ptr = (
-        Pointer(to=regex).as_imm().unsafe_origin_cast[ImmUntrackedOrigin]()
+        Pointer(to=regex).as_imm().unsafe_origin_cast[ImmUnsafeUntrackedOrigin]()
     )
-    var node = ASTNode[ImmUntrackedOrigin](
+    var node = ASTNode[ImmUnsafeUntrackedOrigin](
         type=GROUP,
         regex_ptr=regex_ptr,
         start_idx=start_idx,

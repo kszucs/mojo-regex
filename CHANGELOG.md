@@ -14,9 +14,9 @@
 - Measured in the bench suite (PR #169 adds paired `ct_*` vs `rtapi_*` benchmarks; stable mode, 3-run medians, load < 2): short-text literal search **36 vs 53 ns/op (1.5x)**, short-text char class **49 vs 93 ns/op (~1.4-1.9x, runtime side noisy)**, long-text literal **546 vs 556 ns/op (parity, walk-dominated as expected)**, short multi-class **parity within noise**. The win is the per-call pattern-hash + cache-probe elimination (~17 ns), decisive when inputs are short. The runtime path is provably unchanged by #168: a normalized objdump diff of `bench_engine` shows identical instruction counts and opcodes, differing only in source-line immediates on assert paths.
 - Design doc and verified experiments in `proposals/comptime-regex.md` (PR #166). 389 tests pass, zero warnings.
 
-### Mojo 1.0.0b3.dev2026062806 + AnyOrigin to UntrackedOrigin migration (PR #163)
+### Mojo 1.0.0b3.dev2026062806 + AnyOrigin to UnsafeUntrackedOrigin migration (PR #163)
 
-- Bumps the pinned nightly and adapts to three breaking changes: struct fields may no longer expose `AnyOrigin`, `alloc` / `_Global.get_or_create_ptr` now return `*UntrackedOrigin` pointers, and `fn` is fully removed. AST/pointer types move to `UntrackedOrigin`; the string-slice family stays on `AnyOrigin` (only origin `String` still implicitly converts to). All 377 tests pass, zero compiler warnings.
+- Bumps the pinned nightly and adapts to three breaking changes: struct fields may no longer expose `AnyOrigin`, `alloc` / `_Global.get_or_create_ptr` now return `*UnsafeUntrackedOrigin` pointers, and `fn` is fully removed. AST/pointer types move to `UnsafeUntrackedOrigin`; the string-slice family stays on `AnyOrigin` (only origin `String` still implicitly converts to). All 377 tests pass, zero compiler warnings.
 
 ### Playground modernization + latent simd_matchers factory bug (PR #161)
 

@@ -10,7 +10,7 @@ from regex.aliases import ImmSlice
 
 def _build_onepass(
     pattern: String,
-) raises -> Optional[Pointer[OnePassNFA, MutUntrackedOrigin]]:
+) raises -> Optional[Pointer[OnePassNFA, MutUnsafeUntrackedOrigin]]:
     """Parse a pattern, compile to PikeVM bytecode, attempt OnePass
     compilation, and return the heap pointer (None if not one-pass)."""
     var ast = parse(pattern)

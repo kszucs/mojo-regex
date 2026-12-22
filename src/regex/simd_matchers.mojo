@@ -389,7 +389,7 @@ def _init_range_matchers() -> RangeMatchers:
     return matchers^
 
 
-def _get_range_matchers() -> Pointer[RangeMatchers, MutUntrackedOrigin]:
+def _get_range_matchers() -> Pointer[RangeMatchers, MutUnsafeUntrackedOrigin]:
     """Returns a pointer to the global range matchers dictionary."""
     try:
         return _RANGE_MATCHERS_GLOBAL.get_or_create_ptr()
@@ -410,7 +410,7 @@ def _init_nibble_matchers() -> NibbleMatchers:
     return matchers^
 
 
-def _get_nibble_matchers() -> Pointer[NibbleMatchers, MutUntrackedOrigin]:
+def _get_nibble_matchers() -> Pointer[NibbleMatchers, MutUnsafeUntrackedOrigin]:
     """Returns a pointer to the global nibble matchers dictionary."""
     try:
         return _NIBBLE_MATCHERS_GLOBAL.get_or_create_ptr()

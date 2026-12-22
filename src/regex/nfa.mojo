@@ -70,9 +70,9 @@ struct NFAEngine(Copyable, Engine):
     """The regex pattern string to match against."""
     var prev_re: String
     """Previously parsed regex pattern for caching."""
-    var prev_ast: Optional[ASTNode[MutUntrackedOrigin]]
+    var prev_ast: Optional[ASTNode[MutUnsafeUntrackedOrigin]]
     """Cached AST from previous regex compilation."""
-    var regex: Optional[ASTNode[MutUntrackedOrigin]]
+    var regex: Optional[ASTNode[MutUnsafeUntrackedOrigin]]
     """Compiled AST representation of the current regex pattern."""
     var literal_prefix: String
     """Extracted literal prefix for optimization."""
@@ -91,9 +91,6 @@ struct NFAEngine(Copyable, Engine):
         self.literal_prefix = ""
         self.has_literal_optimization = False
         self.pattern_len = pattern.byte_length()
-        self.ends_with_dotstar = False
-        self.starts_with_dotstar = False
-        self.is_prefix_literal = False
 
         try:
             self.regex = parse(pattern)

@@ -107,7 +107,7 @@ struct PatternAnalyzer:
         """Initialize the pattern analyzer."""
         pass
 
-    def classify(self, ast: ASTNode[MutUntrackedOrigin]) -> PatternComplexity:
+    def classify(self, ast: ASTNode[MutUnsafeUntrackedOrigin]) -> PatternComplexity:
         """Analyze AST to determine pattern complexity.
 
         Args:
@@ -119,7 +119,7 @@ struct PatternAnalyzer:
         return self._analyze_node(ast, depth=0)
 
     def analyze_optimizations(
-        self, ast: ASTNode[MutUntrackedOrigin]
+        self, ast: ASTNode[MutUnsafeUntrackedOrigin]
     ) -> OptimizationInfo:
         """Analyze pattern for optimization opportunities.
 
@@ -171,7 +171,7 @@ struct PatternAnalyzer:
 
         return info^
 
-    def should_use_pure_dfa(self, ast: ASTNode[MutUntrackedOrigin]) -> Bool:
+    def should_use_pure_dfa(self, ast: ASTNode[MutUnsafeUntrackedOrigin]) -> Bool:
         """Determine if pattern should use pure DFA without SIMD integration.
 
         Pure DFA is best for simple patterns where SIMD overhead exceeds benefits.
@@ -660,7 +660,7 @@ struct PatternAnalyzer:
             )
         elif node.type == GROUP:
             # Extract literal string from GROUP of ELEMENTs
-            var branch_text = String(capacity_bytes=String.INLINE_CAPACITY)
+            var branch_text = String()
             for i in range(node.get_children_len()):
                 ref element = node.get_child(i)
                 if element.type != ELEMENT:
@@ -681,7 +681,7 @@ struct PatternAnalyzer:
         if len(branches) == 1:
             return branches[0]
 
-        var prefix = String(capacity_bytes=String.INLINE_CAPACITY)
+        var prefix = String()
         ref first_branch = branches[0]
         var min_length = first_branch.byte_length()
 
@@ -942,7 +942,7 @@ def _extract_literal_chars(ast: ASTNode) -> String:
             out += ch
         return out
     elif ast.type == GROUP:
-        var result = String(capacity_bytes=String.INLINE_CAPACITY)
+        var result = String()
         for i in range(ast.get_children_len()):
             result += _extract_literal_chars(ast.get_child(i))
         return result

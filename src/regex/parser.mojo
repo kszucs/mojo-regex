@@ -130,10 +130,10 @@ def get_range_str(start: String, end: String) raises -> String:
 def parse_token_list[
     regex_origin: Origin[mut=True]
 ](
-    ref[regex_origin] regex: Regex[ImmUntrackedOrigin],
+    ref[regex_origin] regex: Regex[ImmUnsafeUntrackedOrigin],
     var tokens: List[Token],
     mut group_counter: Int,
-) raises -> ASTNode[MutUntrackedOrigin]:
+) raises -> ASTNode[MutUnsafeUntrackedOrigin]:
     """Parse a list of tokens into an AST node (used for recursive parsing of groups).
     """
     if len(tokens) == 0:
@@ -160,12 +160,12 @@ def parse_token_list[
             var right_tokens = List[Token](tokens[k + 1 :])
 
             # Parse both sides
-            var left_ast: ASTNode[MutUntrackedOrigin]
+            var left_ast: ASTNode[MutUnsafeUntrackedOrigin]
             if len(left_tokens) > 0:
                 var left_result = parse_token_list(
                     regex, left_tokens^, group_counter
                 )
-                left_ast = rebind[ASTNode[MutUntrackedOrigin]](left_result)
+                left_ast = rebind[ASTNode[MutUnsafeUntrackedOrigin]](left_result)
             else:
                 var empty_group = GroupNode(
                     regex=regex,
@@ -175,14 +175,14 @@ def parse_token_list[
                     capturing_group=True,
                     group_id=0,
                 )
-                left_ast = rebind[ASTNode[MutUntrackedOrigin]](empty_group)
+                left_ast = rebind[ASTNode[MutUnsafeUntrackedOrigin]](empty_group)
 
-            var right_ast: ASTNode[MutUntrackedOrigin]
+            var right_ast: ASTNode[MutUnsafeUntrackedOrigin]
             if len(right_tokens) > 0:
                 var right_result = parse_token_list(
                     regex, right_tokens^, group_counter
                 )
-                right_ast = rebind[ASTNode[MutUntrackedOrigin]](right_result)
+                right_ast = rebind[ASTNode[MutUnsafeUntrackedOrigin]](right_result)
             else:
                 var empty_group_2 = GroupNode(
                     regex=regex,
@@ -192,7 +192,7 @@ def parse_token_list[
                     capturing_group=True,
                     group_id=0,
                 )
-                right_ast = rebind[ASTNode[MutUntrackedOrigin]](empty_group_2)
+                right_ast = rebind[ASTNode[MutUnsafeUntrackedOrigin]](empty_group_2)
 
             # Add children to regex and get their indices
             var left_index = UInt16(
@@ -237,7 +237,7 @@ def parse_token_list[
                 )
 
     # No OR found, parse elements sequentially
-    var elements = List[ASTNode[MutUntrackedOrigin]](capacity=len(tokens))
+    var elements = List[ASTNode[MutUnsafeUntrackedOrigin]](capacity=len(tokens))
     var i = 0
 
     while i < len(tokens):
@@ -251,7 +251,7 @@ def parse_token_list[
             )
             # Check for quantifiers after the element
             if i + 1 < len(tokens):
-                check_for_quantifiers[ImmUntrackedOrigin](i, elem, tokens)
+                check_for_quantifiers[ImmUnsafeUntrackedOrigin](i, elem, tokens)
             elements.append(elem^)
         elif token.type == Token.WILDCARD:
             var elem = WildcardElement(
@@ -261,7 +261,7 @@ def parse_token_list[
             )
             # Check for quantifiers after the wildcard
             if i + 1 < len(tokens):
-                check_for_quantifiers[ImmUntrackedOrigin](i, elem, tokens)
+                check_for_quantifiers[ImmUnsafeUntrackedOrigin](i, elem, tokens)
             elements.append(elem^)
         elif token.type == Token.SPACE:
             var elem = SpaceElement(
@@ -272,7 +272,7 @@ def parse_token_list[
             )
             # Check for quantifiers after the space
             if i + 1 < len(tokens):
-                check_for_quantifiers[ImmUntrackedOrigin](i, elem, tokens)
+                check_for_quantifiers[ImmUnsafeUntrackedOrigin](i, elem, tokens)
             elements.append(elem^)
         elif token.type == Token.DIGIT:
             var elem = DigitElement(
@@ -283,7 +283,7 @@ def parse_token_list[
             )
             # Check for quantifiers after the digit
             if i + 1 < len(tokens):
-                check_for_quantifiers[ImmUntrackedOrigin](i, elem, tokens)
+                check_for_quantifiers[ImmUnsafeUntrackedOrigin](i, elem, tokens)
             elements.append(elem^)
         elif token.type == Token.WORD:
             var elem = WordElement(
@@ -294,7 +294,7 @@ def parse_token_list[
             )
             # Check for quantifiers after the word
             if i + 1 < len(tokens):
-                check_for_quantifiers[ImmUntrackedOrigin](i, elem, tokens)
+                check_for_quantifiers[ImmUnsafeUntrackedOrigin](i, elem, tokens)
             elements.append(elem^)
         elif token.type == Token.START:
             var start_elem = StartElement(
@@ -350,7 +350,7 @@ def parse_token_list[
             )
             # Check for quantifiers after the range
             if i + 1 < len(tokens):
-                check_for_quantifiers[ImmUntrackedOrigin](i, range_elem, tokens)
+                check_for_quantifiers[ImmUnsafeUntrackedOrigin](i, range_elem, tokens)
             elements.append(range_elem^)
         elif token.type == Token.DASH:
             # Dash outside brackets is a literal '-' character
@@ -360,7 +360,7 @@ def parse_token_list[
                 end_idx=token.start_pos + 1,
             )
             if i + 1 < len(tokens):
-                check_for_quantifiers[ImmUntrackedOrigin](i, elem, tokens)
+                check_for_quantifiers[ImmUnsafeUntrackedOrigin](i, elem, tokens)
             elements.append(elem^)
         elif token.type == Token.LEFTPARENTHESIS:
             # Handle nested grouping - check for non-capturing group (?:...)
@@ -411,17 +411,17 @@ def parse_token_list[
             var group_ast = parse_token_list(
                 regex, group_tokens^, group_counter
             )
-            var group: ASTNode[MutUntrackedOrigin]
+            var group: ASTNode[MutUnsafeUntrackedOrigin]
             if group_ast.type == GROUP:
                 # If it's already a group, use it directly
-                group = rebind[ASTNode[MutUntrackedOrigin]](group_ast)
+                group = rebind[ASTNode[MutUnsafeUntrackedOrigin]](group_ast)
                 group.capturing_group = is_capturing
                 group.group_id = gid
                 group.start_idx = group_content_start_pos
                 group.end_idx = paren_end_pos
             else:
                 # Otherwise wrap in a group - add to regex.get_children_len() and create group node
-                var group_ast_mut = rebind[ASTNode[MutUntrackedOrigin]](
+                var group_ast_mut = rebind[ASTNode[MutUnsafeUntrackedOrigin]](
                     group_ast
                 )
                 var child_index = UInt16(
@@ -437,10 +437,10 @@ def parse_token_list[
                     capturing_group=is_capturing,
                     group_id=gid,
                 )
-                group = rebind[ASTNode[MutUntrackedOrigin]](group_node)
+                group = rebind[ASTNode[MutUnsafeUntrackedOrigin]](group_node)
             # Check for quantifiers after the group
             if i + 1 < len(tokens):
-                check_for_quantifiers[MutUntrackedOrigin](i, group, tokens)
+                check_for_quantifiers[MutUnsafeUntrackedOrigin](i, group, tokens)
             elements.append(group)
 
         i += 1
@@ -464,7 +464,7 @@ def parse_token_list[
     return final_group^
 
 
-def parse(pattern: String) raises -> ASTNode[ImmUntrackedOrigin]:
+def parse(pattern: String) raises -> ASTNode[ImmUnsafeUntrackedOrigin]:
     """Parses a regular expression.
 
     Parses a regex and returns the corresponding AST.
@@ -478,8 +478,8 @@ def parse(pattern: String) raises -> ASTNode[ImmUntrackedOrigin]:
     """
     # Create a persistent Regex object to hold the pattern and children
     # Allocate on heap to ensure it survives function return
-    var regex_ptr = unsafe_alloc[Regex[ImmUntrackedOrigin]](1)
-    regex_ptr.unsafe_write(Regex[ImmUntrackedOrigin](pattern))
+    var regex_ptr = unsafe_alloc[Regex[ImmUnsafeUntrackedOrigin]](1)
+    regex_ptr.unsafe_write(Regex[ImmUnsafeUntrackedOrigin](pattern))
 
     # Tokenize the pattern
     var tokens = scan(pattern)
@@ -492,14 +492,14 @@ def parse(pattern: String) raises -> ASTNode[ImmUntrackedOrigin]:
 
     # Create a RE root node that wraps the parsed result
     # The tests expect the root to be of type RE with a GROUP child
-    var parsed_ast_immutable = rebind[ASTNode[ImmUntrackedOrigin]](parsed_ast)
+    var parsed_ast_immutable = rebind[ASTNode[ImmUnsafeUntrackedOrigin]](parsed_ast)
     var root_child_index = UInt16(
         children_len + 1
     )  # +1 because we use 1-based indexing
     regex_ptr[].append_child(parsed_ast_immutable)
 
     # Use the heap-allocated regex pointer directly
-    var re_root = ASTNode[ImmUntrackedOrigin](
+    var re_root = ASTNode[ImmUnsafeUntrackedOrigin](
         type=RE,
         regex_ptr=regex_ptr,
         start_idx=0,

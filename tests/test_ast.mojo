@@ -29,11 +29,11 @@ from regex.ast import (
 
 def test_ASTNode() raises:
     var pattern = String("")
-    var regex = Regex[ImmUntrackedOrigin](pattern)
+    var regex = Regex[ImmUnsafeUntrackedOrigin](pattern)
     var regex_ptr = (
-        Pointer(to=regex).as_imm().unsafe_origin_cast[ImmUntrackedOrigin]()
+        Pointer(to=regex).as_imm().unsafe_origin_cast[ImmUnsafeUntrackedOrigin]()
     )
-    var ast_node = ASTNode[ImmUntrackedOrigin](
+    var ast_node = ASTNode[ImmUnsafeUntrackedOrigin](
         type=ELEMENT, regex_ptr=regex_ptr, start_idx=0, end_idx=0
     )
     assert_true(ast_node.__bool__())
@@ -41,7 +41,7 @@ def test_ASTNode() raises:
 
 def test_Element() raises:
     var pattern = String("a")
-    var regex = Regex[ImmUntrackedOrigin](pattern)
+    var regex = Regex[ImmUnsafeUntrackedOrigin](pattern)
     var elem = Element(regex, start_idx=0, end_idx=1)
     assert_true(elem.__bool__())
     assert_equal(elem.type, ELEMENT)
@@ -53,7 +53,7 @@ def test_Element() raises:
 
 def test_WildcardElement() raises:
     var pattern = String(".")
-    var regex = Regex[ImmUntrackedOrigin](pattern)
+    var regex = Regex[ImmUnsafeUntrackedOrigin](pattern)
     var we = WildcardElement(regex, start_idx=0, end_idx=1)
     assert_true(we.__bool__())
     assert_equal(we.type, WILDCARD)
@@ -64,7 +64,7 @@ def test_WildcardElement() raises:
 
 def test_SpaceElement() raises:
     var pattern = String("\\s")
-    var regex = Regex[ImmUntrackedOrigin](pattern)
+    var regex = Regex[ImmUnsafeUntrackedOrigin](pattern)
     var se = SpaceElement(regex, start_idx=0, end_idx=2)
     assert_true(se.__bool__())
     assert_equal(se.type, SPACE)
@@ -78,7 +78,7 @@ def test_SpaceElement() raises:
 
 def test_RangeElement_positive_logic() raises:
     var pattern = String("[abc]")
-    var regex = Regex[ImmUntrackedOrigin](pattern)
+    var regex = Regex[ImmUnsafeUntrackedOrigin](pattern)
     var re = RangeElement(regex, start_idx=1, end_idx=4, is_positive_logic=True)
     assert_true(re.__bool__())
     assert_equal(re.type, RANGE)
@@ -93,7 +93,7 @@ def test_RangeElement_positive_logic() raises:
 
 def test_RangeElement_negative_logic() raises:
     var pattern = String("[^abc]")
-    var regex = Regex[ImmUntrackedOrigin](pattern)
+    var regex = Regex[ImmUnsafeUntrackedOrigin](pattern)
     var nre = RangeElement(
         regex, start_idx=2, end_idx=5, is_positive_logic=False
     )
@@ -110,7 +110,7 @@ def test_RangeElement_negative_logic() raises:
 
 def test_StartElement() raises:
     var pattern = String("^")
-    var regex = Regex[ImmUntrackedOrigin](pattern)
+    var regex = Regex[ImmUnsafeUntrackedOrigin](pattern)
     var start = StartElement(regex, start_idx=0, end_idx=1)
     assert_true(start.__bool__())
     assert_equal(start.type, START)
@@ -120,7 +120,7 @@ def test_StartElement() raises:
 
 def test_EndElement() raises:
     var pattern = String("$")
-    var regex = Regex[ImmUntrackedOrigin](pattern)
+    var regex = Regex[ImmUnsafeUntrackedOrigin](pattern)
     var end = EndElement(regex, start_idx=0, end_idx=1)
     assert_true(end.__bool__())
     assert_equal(end.type, END)
@@ -130,7 +130,7 @@ def test_EndElement() raises:
 
 def test_OrNode() raises:
     var pattern = String("a|b")
-    var mut_regex = Regex[MutUntrackedOrigin](pattern)
+    var mut_regex = Regex[MutUnsafeUntrackedOrigin](pattern)
     var regex = mut_regex.get_immutable()
     var left = Element(regex, start_idx=0, end_idx=1)
     var right = Element(regex, start_idx=2, end_idx=3)
@@ -159,7 +159,7 @@ def test_OrNode() raises:
 
 def test_NotNode() raises:
     var pattern = String("^e")
-    var mut_regex = Regex[MutUntrackedOrigin](pattern)
+    var mut_regex = Regex[MutUnsafeUntrackedOrigin](pattern)
     var regex = mut_regex.get_immutable()
     var element = Element(regex, start_idx=1, end_idx=2)
 
@@ -177,7 +177,7 @@ def test_NotNode() raises:
 
 def test_GroupNode() raises:
     var pattern = String("(ab)")
-    var mut_regex = Regex[MutUntrackedOrigin](pattern)
+    var mut_regex = Regex[MutUnsafeUntrackedOrigin](pattern)
     var regex = mut_regex.get_immutable()
     var elem1 = Element(regex, start_idx=1, end_idx=2)
     var elem2 = Element(regex, start_idx=2, end_idx=3)
@@ -202,7 +202,7 @@ def test_GroupNode() raises:
 
 def test_GroupNode_default_name() raises:
     var pattern = String("(a)")
-    var mut_regex = Regex[MutUntrackedOrigin](pattern)
+    var mut_regex = Regex[MutUnsafeUntrackedOrigin](pattern)
     var regex = mut_regex.get_immutable()
     var elem = Element(regex, start_idx=1, end_idx=2)
 
@@ -222,7 +222,7 @@ def test_GroupNode_default_name() raises:
 
 def test_is_leaf() raises:
     var pattern = String("a.^$[abc]a|b()")
-    var mut_regex = Regex[MutUntrackedOrigin](pattern)
+    var mut_regex = Regex[MutUnsafeUntrackedOrigin](pattern)
     var regex = mut_regex.get_immutable()
     var element = Element(regex, start_idx=0, end_idx=1)
     var wildcard = WildcardElement(regex, start_idx=1, end_idx=2)

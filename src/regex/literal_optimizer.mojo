@@ -30,7 +30,7 @@ struct LiteralInfo[node_origin: ImmOrigin](ImplicitlyCopyable, Movable):
     a raw `Pointer`."""
 
     var node_ptr: Optional[
-        Pointer[ASTNode[ImmUntrackedOrigin], Self.node_origin]
+        Pointer[ASTNode[ImmUnsafeUntrackedOrigin], Self.node_origin]
     ]
     """Origin-tracked borrow of the AST node containing the literal (for
     single nodes). `None` when this LiteralInfo refers to a string-index
@@ -49,7 +49,7 @@ struct LiteralInfo[node_origin: ImmOrigin](ImplicitlyCopyable, Movable):
 
     def __init__(
         out self,
-        ref[Self.node_origin] node: ASTNode[ImmUntrackedOrigin],
+        ref[Self.node_origin] node: ASTNode[ImmUnsafeUntrackedOrigin],
         start_offset: Int = 0,
         is_prefix: Bool = False,
         is_suffix: Bool = False,
@@ -216,7 +216,7 @@ struct LiteralSet[node_origin: ImmOrigin](Movable, Sized):
 
 def extract_literals[
     node_origin: ImmOrigin
-](ref[node_origin] ast: ASTNode[ImmUntrackedOrigin]) -> LiteralSet[node_origin]:
+](ref[node_origin] ast: ASTNode[ImmUnsafeUntrackedOrigin]) -> LiteralSet[node_origin]:
     """Extract all literals from a regex AST.
 
     Args:
@@ -241,7 +241,7 @@ def extract_literals[
 def _extract_from_node[
     node_origin: ImmOrigin
 ](
-    node: ASTNode[ImmUntrackedOrigin],
+    node: ASTNode[ImmUnsafeUntrackedOrigin],
     mut result: LiteralSet[node_origin],
     offset: Int,
     is_required: Bool,
@@ -460,7 +460,7 @@ def _longest_common_prefix(s1: String, s2: String) -> String:
     return String(s1[byte=:i])
 
 
-def has_literal_prefix(ast: ASTNode[MutUntrackedOrigin]) -> Bool:
+def has_literal_prefix(ast: ASTNode[MutUnsafeUntrackedOrigin]) -> Bool:
     """Check if pattern starts with a literal that can be used for optimization.
 
     Args:
@@ -497,7 +497,7 @@ def _has_literal_prefix_node(node: ASTNode) -> Bool:
         return False
 
 
-def extract_literal_prefix(ast: ASTNode[MutUntrackedOrigin]) -> String:
+def extract_literal_prefix(ast: ASTNode[MutUnsafeUntrackedOrigin]) -> String:
     """Extract the literal prefix from a pattern, if any.
 
     Args:

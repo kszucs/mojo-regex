@@ -60,7 +60,7 @@ struct MatchList[origin: ImmOrigin](Copyable, Movable, Sized):
     comptime DEFAULT_RESERVE_SIZE = 8
     """Default number of matches to reserve on first allocation."""
 
-    var _data: Pointer[Match[Self.origin], MutUntrackedOrigin]
+    var _data: Pointer[Match[Self.origin], MutUnsafeUntrackedOrigin]
     """Internal list storing the matches. Dangling (and never read
     from) until the first allocation runs through `_realloc`; tracked
     via `_capacity > 0` since 1.0.0b1 forbids null Pointer
@@ -74,7 +74,7 @@ struct MatchList[origin: ImmOrigin](Copyable, Movable, Sized):
     ):
         """Initialize empty Matches container."""
         self._data = Pointer[
-            Match[Self.origin], MutUntrackedOrigin
+            Match[Self.origin], MutUnsafeUntrackedOrigin
         ].unsafe_dangling()
         self._capacity = 0
         self._len = 0
@@ -89,7 +89,7 @@ struct MatchList[origin: ImmOrigin](Copyable, Movable, Sized):
     ):
         """Copy constructor."""
         self._data = Pointer[
-            Match[Self.origin], MutUntrackedOrigin
+            Match[Self.origin], MutUnsafeUntrackedOrigin
         ].unsafe_dangling()
         self._len = 0
         self._capacity = 0
