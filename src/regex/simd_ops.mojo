@@ -1116,7 +1116,7 @@ def _init_simd_matchers() -> SIMDMatchers:
     return matchers^
 
 
-def _get_simd_matchers() -> Pointer[SIMDMatchers, MutUntrackedOrigin]:
+def _get_simd_matchers() -> Pointer[SIMDMatchers, MutUnsafeUntrackedOrigin]:
     """Returns a pointer to the global SIMD matchers dictionary."""
     try:
         return _SIMD_MATCHERS_GLOBAL.get_or_create_ptr()
@@ -1311,6 +1311,7 @@ def apply_quantifier_simd_generic[
 
     Parameters:
         T: The concrete type implementing SIMDMatcher.
+        O: Origin of the text.
 
     Args:
         matcher: The SIMD matcher instance.

@@ -202,7 +202,7 @@ trait RegexMatcher:
 struct DFAMatcher(Boolable, Copyable, Movable, RegexMatcher):
     """High-performance DFA-based matcher for simple patterns."""
 
-    var engine_ptr: Optional[Pointer[DFAEngine, MutUntrackedOrigin]]
+    var engine_ptr: Optional[Pointer[DFAEngine, MutUnsafeUntrackedOrigin]]
     """The underlying DFA engine for pattern matching. None when the
     matcher was default-constructed and no AST has been compiled into
     it (1.0.0b1 forbids null Pointer, so absence goes through
@@ -274,11 +274,11 @@ struct NFAMatcher(Copyable, Movable, RegexMatcher):
 
     var engine: NFAEngine
     """The underlying NFA engine for pattern matching."""
-    var _lazy_dfa_ptr: Optional[Pointer[LazyDFA, MutUntrackedOrigin]]
+    var _lazy_dfa_ptr: Optional[Pointer[LazyDFA, MutUnsafeUntrackedOrigin]]
     """Heap-allocated lazy DFA. None when the pattern is not eligible
     for lazy-DFA acceleration (e.g., PikeVM program exceeds MAX_STATES).
     """
-    var _onepass_ptr: Optional[Pointer[OnePassNFA, MutUntrackedOrigin]]
+    var _onepass_ptr: Optional[Pointer[OnePassNFA, MutUnsafeUntrackedOrigin]]
     """Heap-allocated OnePass NFA for unambiguous patterns. None when
     the pattern failed the one-pass check. Preferred over the lazy DFA
     and the backtracking NFA when available since it does not pay per-
@@ -1156,7 +1156,7 @@ def _init_regex_cache() -> RegexCache:
     return RegexCache()
 
 
-def _get_regex_cache() -> Pointer[RegexCache, MutUntrackedOrigin]:
+def _get_regex_cache() -> Pointer[RegexCache, MutUnsafeUntrackedOrigin]:
     """Returns an pointer to the global regex cache."""
     try:
         return _CACHE_GLOBAL.get_or_create_ptr()
@@ -1207,7 +1207,7 @@ def _init_last_sub_cache() -> _LastSubCache:
     )
 
 
-def _get_last_sub_cache() -> Pointer[_LastSubCache, MutUntrackedOrigin]:
+def _get_last_sub_cache() -> Pointer[_LastSubCache, MutUnsafeUntrackedOrigin]:
     try:
         return _LAST_SUB_CACHE_GLOBAL.get_or_create_ptr()
     except e:
@@ -1216,7 +1216,7 @@ def _get_last_sub_cache() -> Pointer[_LastSubCache, MutUntrackedOrigin]:
 
 def _compile_and_cache(
     pattern: StringSpan,
-) raises -> Pointer[CompiledRegex, MutUntrackedOrigin]:
+) raises -> Pointer[CompiledRegex, MutUnsafeUntrackedOrigin]:
     """Compile a regex pattern and return a pointer into the global cache.
 
     Returns an Pointer to the cached CompiledRegex, avoiding the
@@ -1231,7 +1231,7 @@ def _compile_and_cache(
 def _compile_and_cache_with_key(
     pattern: StringSpan,
     key: UInt64,
-) raises -> Pointer[CompiledRegex, MutUntrackedOrigin]:
+) raises -> Pointer[CompiledRegex, MutUnsafeUntrackedOrigin]:
     """Variant of `_compile_and_cache` that takes a precomputed hash.
 
     Used by `sub()` with a pointer-identity fast path so repeat calls

@@ -947,7 +947,7 @@ struct LazyDFA(Copyable, Movable):
         # Dummy text_ptr for epsilon closure (no bytes consumed). 1.0.0b1
         # forbids constructing a null Pointer; `unsafe_dangling` is
         # the supported non-null placeholder.
-        var dummy = Pointer[UInt8, ImmUntrackedOrigin].unsafe_dangling()
+        var dummy = Pointer[UInt8, ImmUnsafeUntrackedOrigin].unsafe_dangling()
         self.pikevm._add_state(pcs, count, seen, pc, dummy, pos, 0)
 
         if count == 0 and not self._has_match_in_set(seen):

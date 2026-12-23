@@ -119,7 +119,7 @@ def _init_ct_engine[pattern: StaticString]() -> DFAEngine:
 
 def _get_ct_engine[
     pattern: StaticString
-]() -> Pointer[DFAEngine, MutUntrackedOrigin]:
+]() -> Pointer[DFAEngine, MutUnsafeUntrackedOrigin]:
     """Return the process-global engine for `pattern`.
 
     The `_Global` slot is keyed by the pattern itself under the
