@@ -117,7 +117,7 @@ def find_first_in_nibble_tables(
 
     # Scalar tail
     while pos < text_len:
-        if filter[Int(text_ptr[unsafe_offset=pos])] != 0:
+        if filter[Int(text_ptr.unsafe_offset(pos)[])] != 0:
             return pos
         pos += 1
 
@@ -210,7 +210,7 @@ def simd_find_byte(
     text_len: Int,
     needle: UInt8,
 ) -> Int:
-    """Return the first position of `needle` in `text_ptr[unsafe_offset=start:text_len]`,
+    """Return the first position of `needle` in `text_ptr.unsafe_offset(start:text_len)[]`,
     or -1 if not found.
 
     memchr-style SIMD scan. Used as a prefilter when a rare required byte
@@ -225,7 +225,7 @@ def simd_find_byte(
             return pos + _first_true(matches)
         pos += SIMD_WIDTH
     while pos < text_len:
-        if text_ptr[unsafe_offset=pos] == needle:
+        if text_ptr.unsafe_offset(pos)[] == needle:
             return pos
         pos += 1
     return -1
@@ -435,7 +435,7 @@ struct CharacterClassSIMD(
         # Handle remaining characters
         var text_ptr = text.unsafe_ptr()
         while pos < text_len:
-            if self.contains(Int(text_ptr[unsafe_offset=pos])):
+            if self.contains(Int(text_ptr.unsafe_offset(pos)[])):
                 return pos
             pos += 1
 
@@ -465,7 +465,7 @@ struct CharacterClassSIMD(
                 for j in range(width):
                     if chunk_matches[j]:
                         matches.append(pos + i + j)
-            elif self.contains(Int(text_ptr[unsafe_offset=pos + i])):
+            elif self.contains(Int(text_ptr.unsafe_offset(pos + i)[])):
                 matches.append(pos + i)
 
         vectorize[SIMD_WIDTH](text_len - pos, closure)
@@ -545,7 +545,7 @@ struct CharacterClassSIMD(
             if width != 1:
                 var matches = self._check_chunk_simd(text.unsafe_ptr(), pos + i)
                 count += Int(matches.cast[DType.uint8]().reduce_add())
-            elif self.contains(Int(text_ptr[unsafe_offset=pos + i])):
+            elif self.contains(Int(text_ptr.unsafe_offset(pos + i)[])):
                 count += 1
 
         vectorize[SIMD_WIDTH](actual_end - pos, closure)
@@ -632,7 +632,7 @@ struct CharacterClassSIMD(
         # Scalar tail (reached for range paths only; the nibble fallback
         # handles its own tail internally).
         while pos < text_len:
-            if self.lookup_table[Int(text_ptr[unsafe_offset=pos])] != 0:
+            if self.lookup_table[Int(text_ptr.unsafe_offset(pos)[])] != 0:
                 return pos
             pos += 1
         return -1
@@ -754,22 +754,22 @@ struct CharacterClassSIMD(
         else:
             # Scalar 4-way unroll for non-contiguous character classes
             while pos + 4 <= text_len:
-                if self.lookup_table[Int(text_ptr[unsafe_offset=pos])] == 0:
+                if self.lookup_table[Int(text_ptr.unsafe_offset(pos)[])] == 0:
                     break
-                if self.lookup_table[Int(text_ptr[unsafe_offset=pos + 1])] == 0:
+                if self.lookup_table[Int(text_ptr.unsafe_offset(pos + 1)[])] == 0:
                     pos += 1
                     break
-                if self.lookup_table[Int(text_ptr[unsafe_offset=pos + 2])] == 0:
+                if self.lookup_table[Int(text_ptr.unsafe_offset(pos + 2)[])] == 0:
                     pos += 2
                     break
-                if self.lookup_table[Int(text_ptr[unsafe_offset=pos + 3])] == 0:
+                if self.lookup_table[Int(text_ptr.unsafe_offset(pos + 3)[])] == 0:
                     pos += 3
                     break
                 pos += 4
 
         # Scalar tail
         while pos < text_len:
-            if self.lookup_table[Int(text_ptr[unsafe_offset=pos])] == 0:
+            if self.lookup_table[Int(text_ptr.unsafe_offset(pos)[])] == 0:
                 break
             pos += 1
 
@@ -944,7 +944,7 @@ def verify_match[
     var text_ptr = text.unsafe_ptr()
     var pattern_ptr = pattern.unsafe_ptr()
     for i in range(pattern_len):
-        if text_ptr[unsafe_offset=pos + i] != pattern_ptr[unsafe_offset=i]:
+        if text_ptr.unsafe_offset(pos + i)[] != pattern_ptr.unsafe_offset(i)[]:
             return False
 
     return True
@@ -982,13 +982,13 @@ def simd_search[
     # Single-byte literal: pure memchr-style SIMD scan.
     if pattern_len == 1:
         return simd_find_byte(
-            text_ptr, start, text_len, pattern_ptr[unsafe_offset=0]
+            text_ptr, start, text_len, pattern_ptr[]
         )
 
     # Two-byte anchored SIMD scan for pattern_len >= 2.
-    var first_byte = pattern_ptr[unsafe_offset=0]
+    var first_byte = pattern_ptr[]
     var last_offset = pattern_len - 1
-    var last_byte = pattern_ptr[unsafe_offset=last_offset]
+    var last_byte = pattern_ptr.unsafe_offset(last_offset)[]
     var first_splat = SIMD[DType.uint8, SIMD_WIDTH](first_byte)
     var last_splat = SIMD[DType.uint8, SIMD_WIDTH](last_byte)
     var pos = start
@@ -1058,8 +1058,8 @@ def simd_memcmp(
     var s2_ptr = s2.unsafe_ptr()
     while pos < length:
         if (
-            s1_ptr[unsafe_offset=s1_offset + pos]
-            != s2_ptr[unsafe_offset=s2_offset + pos]
+            s1_ptr.unsafe_offset(s1_offset + pos)[]
+            != s2_ptr.unsafe_offset(s2_offset + pos)[]
         ):
             return False
         pos += 1
@@ -1096,7 +1096,7 @@ def simd_count_char(text: String, target_char: StringSpan) -> Int:
     # Handle remaining characters
     var text_ptr = text.unsafe_ptr()
     while pos < text_len:
-        if Int(text_ptr[unsafe_offset=pos]) == target_code:
+        if Int(text_ptr.unsafe_offset(pos)[]) == target_code:
             count += 1
         pos += 1
 
@@ -1289,7 +1289,7 @@ def process_text_with_matcher[
     # Handle remaining characters
     var text_ptr = text.unsafe_ptr()
     while pos < text_len:
-        if matcher.contains(Int(text_ptr[unsafe_offset=pos])):
+        if matcher.contains(Int(text_ptr.unsafe_offset(pos)[])):
             matches.append(pos)
         pos += 1
 
@@ -1333,7 +1333,7 @@ def apply_quantifier_simd_generic[
     # Count consecutive matching characters
     var text_ptr = text.unsafe_ptr()
     while pos < text_len and match_count < actual_max:
-        if matcher.contains(Int(text_ptr[unsafe_offset=pos])):
+        if matcher.contains(Int(text_ptr.unsafe_offset(pos)[])):
             match_count += 1
             pos += 1
         else:
@@ -1383,7 +1383,7 @@ def find_in_text_simd[
 
     # Handle remaining characters
     while pos < actual_end:
-        if matcher.contains(Int(text_ptr[unsafe_offset=pos])):
+        if matcher.contains(Int(text_ptr.unsafe_offset(pos)[])):
             return pos
         pos += 1
 
@@ -1429,8 +1429,8 @@ def twoway_search[
             var matched = True
             for i in range(n):
                 if (
-                    text_ptr[unsafe_offset=pos + i]
-                    != pattern_ptr[unsafe_offset=i]
+                    text_ptr.unsafe_offset(pos + i)[]
+                    != pattern_ptr.unsafe_offset(i)[]
                 ):
                     matched = False
                     break
@@ -1454,7 +1454,7 @@ def twoway_search[
     for i in range(1, n):
         var is_period = True
         for j in range(n - i):
-            if pattern_ptr[unsafe_offset=j] != pattern_ptr[unsafe_offset=j + i]:
+            if pattern_ptr.unsafe_offset(j)[] != pattern_ptr.unsafe_offset(j + i)[]:
                 is_period = False
                 break
         if is_period:
@@ -1465,7 +1465,7 @@ def twoway_search[
         # Simple forward comparison
         var matched = True
         for i in range(n):
-            if text_ptr[unsafe_offset=pos + i] != pattern_ptr[unsafe_offset=i]:
+            if text_ptr.unsafe_offset(pos + i)[] != pattern_ptr.unsafe_offset(i)[]:
                 matched = False
                 break
 
@@ -1510,7 +1510,7 @@ struct MultiLiteralSearcher(Copyable, Movable):
         for i in range(self.literal_count):
             var lit = literals[i]
             if lit.byte_length() > 0:
-                self.first_bytes[i] = lit.unsafe_ptr()[unsafe_offset=0]
+                self.first_bytes[i] = lit.unsafe_ptr()[]
                 self.max_len = max(self.max_len, lit.byte_length())
                 self.min_len = min(self.min_len, lit.byte_length())
         self.literals = literals^
@@ -1554,7 +1554,7 @@ struct MultiLiteralSearcher(Copyable, Movable):
                         for lit_idx in range(self.literal_count):
                             var lit = self.literals[lit_idx]
                             if lit.byte_length() > 0 and Int(
-                                text_ptr[unsafe_offset=text_pos]
+                                text_ptr.unsafe_offset(text_pos)[]
                             ) == Int(self.first_bytes[lit_idx]):
                                 # Verify full literal
                                 if self._verify_literal(text, text_pos, lit):
@@ -1595,6 +1595,6 @@ struct MultiLiteralSearcher(Copyable, Movable):
         var text_ptr = text.unsafe_ptr()
         var lit_ptr = literal.unsafe_ptr()
         for i in range(lit_len):
-            if text_ptr[unsafe_offset=pos + i] != lit_ptr[unsafe_offset=i]:
+            if text_ptr.unsafe_offset(pos + i)[] != lit_ptr.unsafe_offset(i)[]:
                 return False
         return True

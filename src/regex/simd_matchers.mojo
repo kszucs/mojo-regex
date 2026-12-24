@@ -364,7 +364,7 @@ def analyze_character_class_pattern(pattern: String) -> String:
         if pattern.startswith("[") and pattern.endswith("]") and "-" in pattern:
             var inner = pattern[byte = 1 : pattern.byte_length() - 1]
             if inner.byte_length() == 3 and Int(
-                inner.unsafe_ptr()[unsafe_offset=1]
+                inner.unsafe_ptr().unsafe_offset(1)[]
             ) == ord("-"):
                 return "range"
         return "lookup"

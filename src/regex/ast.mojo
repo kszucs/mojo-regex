@@ -203,7 +203,7 @@ struct ASTNode(Copyable, Equatable, Writable):
                 if case .some(val) = value:
                     return (
                         val.byte_length() == 1
-                        and Int(val.unsafe_ptr()[unsafe_offset=0]) == ch_code
+                        and Int(val.unsafe_ptr()[]) == ch_code
                     )
                 return False
             case .wildcard:
@@ -267,22 +267,22 @@ struct ASTNode(Copyable, Equatable, Writable):
         var i = 0
         if (
             range_syntax.byte_length() > 0
-            and Int(rs_ptr[unsafe_offset=0]) == CHAR_CIRCUMFLEX
+            and Int(rs_ptr[]) == CHAR_CIRCUMFLEX
         ):
             i = 1
 
         while i < range_syntax.byte_length():
             if (
                 i + 2 < range_syntax.byte_length()
-                and Int(rs_ptr[unsafe_offset=i + 1]) == CHAR_DASH
+                and Int(rs_ptr.unsafe_offset(i + 1)[]) == CHAR_DASH
             ):
-                var start_code = Int(rs_ptr[unsafe_offset=i])
-                var end_code = Int(rs_ptr[unsafe_offset=i + 2])
+                var start_code = Int(rs_ptr.unsafe_offset(i)[])
+                var end_code = Int(rs_ptr.unsafe_offset(i + 2)[])
                 if start_code <= ch_code <= end_code:
                     return True
                 i += 3
             else:
-                if Int(rs_ptr[unsafe_offset=i]) == ch_code:
+                if Int(rs_ptr.unsafe_offset(i)[]) == ch_code:
                     return True
                 i += 1
         return False
@@ -357,9 +357,9 @@ def _has_range_seq(pattern: StringSpan, lo: Int, hi: Int) -> Bool:
     var dash = ord("-")
     for i in range(n - 2):
         if (
-            Int(ptr[unsafe_offset=i]) == lo
-            and Int(ptr[unsafe_offset=i + 1]) == dash
-            and Int(ptr[unsafe_offset=i + 2]) == hi
+            Int(ptr.unsafe_offset(i)[]) == lo
+            and Int(ptr.unsafe_offset(i + 1)[]) == dash
+            and Int(ptr.unsafe_offset(i + 2)[]) == hi
         ):
             return True
     return False

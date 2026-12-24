@@ -125,7 +125,7 @@ struct MatchList[origin: ImmOrigin](Copyable, Movable, Sized):
         Returns:
             A reference to the match at the given index.
         """
-        return self._data[unsafe_offset=idx]
+        return self._data.unsafe_offset(idx)[]
 
     @no_inline
     def _realloc(mut self, new_capacity: Int):
@@ -147,7 +147,7 @@ struct MatchList[origin: ImmOrigin](Copyable, Movable, Sized):
                 self._capacity * 2, self.DEFAULT_RESERVE_SIZE
             )
             self._realloc(new_capacity)
-        self._data[unsafe_offset=self._len] = m
+        self._data.unsafe_offset(self._len)[] = m
         self._len += 1
 
     def clear(

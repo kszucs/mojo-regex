@@ -150,7 +150,7 @@ def _find_rare_required_byte(
             continue
         if s.byte_length() != 1:
             continue
-        var byte = Int(s.unsafe_ptr()[unsafe_offset=0])
+        var byte = Int(s.unsafe_ptr()[])
         if first_class_lookup[byte] == 0:
             return byte
     return -1
@@ -454,7 +454,7 @@ def _is_simple_pattern_skip_prefilter(pattern: String) -> Bool:
 
     var pattern_ptr = pattern.unsafe_ptr()
     for i in range(pattern_len):
-        var c = Int(pattern_ptr[unsafe_offset=i])
+        var c = Int(pattern_ptr.unsafe_offset(i)[])
         if c == ord("*") or c == ord("+") or c == ord("?"):
             has_quantifiers = True
         elif c == ord("|"):
@@ -485,7 +485,7 @@ def _is_simple_pattern_skip_prefilter(pattern: String) -> Bool:
         # Short alternation patterns like "a|b|c" yield single-char literals
         var alternation_chars = 0
         for i in range(pattern_len):
-            if Int(pattern_ptr[unsafe_offset=i]) == ord("|"):
+            if Int(pattern_ptr.unsafe_offset(i)[]) == ord("|"):
                 alternation_chars += 1
         # If it's mostly single chars separated by |, skip
         if (
@@ -859,7 +859,7 @@ struct HybridMatcher(Copyable, Movable, RegexMatcher):
             var start = hit
             while (
                 start > 0
-                and cc.lookup_table[Int(text_ptr[unsafe_offset=start - 1])] != 0
+                and cc.lookup_table[Int(text_ptr.unsafe_offset(start - 1)[])] != 0
             ):
                 start -= 1
             var m = self.dfa_matcher.match_first(text, start)
@@ -1421,8 +1421,8 @@ def _parse_repl_template(repl: StringSpan) -> List[_ReplSegment]:
     var literal_start = 0
 
     while i < repl_len:
-        if Int(repl_ptr[unsafe_offset=i]) == CHAR_SLASH and i + 1 < repl_len:
-            var next_ch = Int(repl_ptr[unsafe_offset=i + 1])
+        if Int(repl_ptr.unsafe_offset(i)[]) == CHAR_SLASH and i + 1 < repl_len:
+            var next_ch = Int(repl_ptr.unsafe_offset(i + 1)[])
             if next_ch >= CHAR_ONE and next_ch <= CHAR_NINE:
                 if i > literal_start:
                     segments.append(
@@ -1447,8 +1447,8 @@ def _has_group_refs(repl: StringSpan) -> Bool:
     var repl_ptr = repl.unsafe_ptr()
     var repl_len = repl.byte_length()
     for i in range(repl_len - 1):
-        if Int(repl_ptr[unsafe_offset=i]) == CHAR_SLASH:
-            var next_ch = Int(repl_ptr[unsafe_offset=i + 1])
+        if Int(repl_ptr.unsafe_offset(i)[]) == CHAR_SLASH:
+            var next_ch = Int(repl_ptr.unsafe_offset(i + 1)[])
             if next_ch >= CHAR_ONE and next_ch <= CHAR_NINE:
                 return True
     return False
@@ -1476,7 +1476,7 @@ def _detect_fixed_width_groups(
     var literal_run = 0  # track bytes of literal content between groups
 
     while i < plen:
-        if Int(p[unsafe_offset=i]) == CHAR_LEFT_PAREN:
+        if Int(p.unsafe_offset(i)[]) == CHAR_LEFT_PAREN:
             # Flush any literal run
             if literal_run > 0:
                 segments.append(-literal_run)
@@ -1485,7 +1485,7 @@ def _detect_fixed_width_groups(
             # Check for non-capturing (?:...)
             if (
                 i + 1 < plen
-                and Int(p[unsafe_offset=i + 1]) == CHAR_QUESTION_MARK
+                and Int(p.unsafe_offset(i + 1)[]) == CHAR_QUESTION_MARK
             ):
                 return None
 
@@ -1494,51 +1494,51 @@ def _detect_fixed_width_groups(
             # Expect \d or \d{N}
             if (
                 i + 1 >= plen
-                or Int(p[unsafe_offset=i]) != CHAR_SLASH
-                or Int(p[unsafe_offset=i + 1]) != CHAR_DIGIT
+                or Int(p.unsafe_offset(i)[]) != CHAR_SLASH
+                or Int(p.unsafe_offset(i + 1)[]) != CHAR_DIGIT
             ):
                 return None
             i += 2  # skip \d
 
             # Check for {N}
-            if i < plen and Int(p[unsafe_offset=i]) == CHAR_LEFT_CURLY:
+            if i < plen and Int(p.unsafe_offset(i)[]) == CHAR_LEFT_CURLY:
                 i += 1  # skip {
                 var num_start = i
                 while (
                     i < plen
-                    and Int(p[unsafe_offset=i]) >= CHAR_ZERO
-                    and Int(p[unsafe_offset=i]) <= CHAR_NINE
+                    and Int(p.unsafe_offset(i)[]) >= CHAR_ZERO
+                    and Int(p.unsafe_offset(i)[]) <= CHAR_NINE
                 ):
                     i += 1
                 if (
                     i == num_start
                     or i >= plen
-                    or Int(p[unsafe_offset=i]) != CHAR_RIGHT_CURLY
+                    or Int(p.unsafe_offset(i)[]) != CHAR_RIGHT_CURLY
                 ):
                     return None
                 var width = 0
                 for j in range(num_start, i):
-                    width = width * 10 + (Int(p[unsafe_offset=j]) - CHAR_ZERO)
+                    width = width * 10 + (Int(p.unsafe_offset(j)[]) - CHAR_ZERO)
                 i += 1  # skip }
                 segments.append(width)
-            elif i < plen and Int(p[unsafe_offset=i]) == CHAR_RIGHT_PAREN:
+            elif i < plen and Int(p.unsafe_offset(i)[]) == CHAR_RIGHT_PAREN:
                 # Bare \d: width 1
                 segments.append(1)
             else:
                 return None  # Variable quantifier
 
             # Expect closing )
-            if i >= plen or Int(p[unsafe_offset=i]) != CHAR_RIGHT_PAREN:
+            if i >= plen or Int(p.unsafe_offset(i)[]) != CHAR_RIGHT_PAREN:
                 return None
             i += 1  # skip )
         elif (
-            Int(p[unsafe_offset=i]) == CHAR_VERTICAL_BAR
-            or Int(p[unsafe_offset=i]) == CHAR_LEFT_BRACKET
+            Int(p.unsafe_offset(i)[]) == CHAR_VERTICAL_BAR
+            or Int(p.unsafe_offset(i)[]) == CHAR_LEFT_BRACKET
         ):
             return None
         else:
             # Literal or escape between groups
-            if Int(p[unsafe_offset=i]) == CHAR_SLASH and i + 1 < plen:
+            if Int(p.unsafe_offset(i)[]) == CHAR_SLASH and i + 1 < plen:
                 literal_run += (
                     1  # the escaped char takes 1 byte in matched text
                 )
@@ -1581,7 +1581,7 @@ def _apply_template_fixed(
     var tpl_len = len(template)
 
     for ti in range(tpl_len):
-        ref seg = tpl_ptr[unsafe_offset=ti]
+        ref seg = tpl_ptr.unsafe_offset(ti)[]
         if seg.group_ref > 0 and seg.group_ref <= num_groups:
             var gs = match_start + group_offsets[seg.group_ref]
             var gw = group_widths[seg.group_ref]
@@ -1606,7 +1606,7 @@ def _apply_template_groups[
     var tpl_len = len(template)
 
     for ti in range(tpl_len):
-        ref seg = tpl_ptr[unsafe_offset=ti]
+        ref seg = tpl_ptr.unsafe_offset(ti)[]
         if seg.group_ref > 0:
             var idx = group_idx[seg.group_ref]
             if idx >= 0:
@@ -1694,7 +1694,7 @@ def _sub_impl_with_repl(
             if compiled._fixed_sub_concat and text_len == total_width:
                 var all_digits = True
                 for i in range(total_width):
-                    var b = Int(text_ptr[unsafe_offset=i])
+                    var b = Int(text_ptr.unsafe_offset(i)[])
                     if b < CHAR_ZERO or b > CHAR_NINE:
                         all_digits = False
                         break
